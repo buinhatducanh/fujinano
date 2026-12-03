@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, Clock, Tag } from "lucide-react";
 import { newsArticles } from "../data/news";
+import SEOHead from "../components/SEOHead";
 import { useAppContext } from "../context/AppContext";
 
 export default function NewsDetail() {
@@ -12,21 +13,8 @@ export default function NewsDetail() {
   const article = allArticles.find((n) => n.slug === slug);
 
   useEffect(() => {
-    if (article) {
-      document.title = article.metaTitle || `${article.title} | FUJINANO`;
-      let meta = document.querySelector('meta[name="description"]');
-      if (!meta) {
-        meta = document.createElement("meta");
-        meta.setAttribute("name", "description");
-        document.head.appendChild(meta);
-      }
-      meta.setAttribute("content", article.metaDescription || article.excerpt);
-    }
     window.scrollTo(0, 0);
-    return () => {
-      document.title = "FUJINANO - Giải Pháp Sơn & Chống Thấm Cao Cấp Công Nghệ Nhật Bản";
-    };
-  }, [article, slug]);
+  }, [slug]);
 
   if (!article) {
     return (
@@ -77,8 +65,44 @@ export default function NewsDetail() {
 
   const relatedArticles = newsArticles.filter((n) => n.slug !== slug).slice(0, 2);
 
+  const pageTitle = article.metaTitle || `${article.title} | FUJINANO`;
+  const pageDescription = article.metaDescription || article.excerpt;
+  const currentUrl = typeof window !== "undefined" ? window.location.href : `https://fujinano.vn/tin-tuc/${article.slug}`;
+
   return (
     <>
+      <SEOHead
+        title={pageTitle}
+        description={pageDescription}
+        keywords={`${article.tag || "sơn công nghiệp"}, quy trình thi công, hướng dẫn kỹ thuật, fujinano`}
+        canonical={currentUrl}
+        ogType="article"
+        ogImage={article.img}
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: article.title,
+          description: pageDescription,
+          image: [article.img],
+          datePublished: article.date,
+          author: {
+            "@type": "Organization",
+            name: "FUJINANO VIỆT NAM",
+          },
+          publisher: {
+            "@type": "Organization",
+            name: "CÔNG TY TNHH FUJI NANO VIỆT NAM",
+            logo: {
+              "@type": "ImageObject",
+              url: "https://fujinano.vn/favicon.svg",
+            },
+          },
+          mainEntityOfPage: {
+            "@type": "WebPage",
+            "@id": currentUrl,
+          },
+        }}
+      />
       <style>{`
         @keyframes fadeUp {
           from { opacity: 0; transform: translateY(24px); }

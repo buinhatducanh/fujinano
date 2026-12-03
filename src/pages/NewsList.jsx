@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Tag } from "lucide-react";
 import { newsArticles } from "../data/news";
+import SEOHead from "../components/SEOHead";
 import { useAppContext } from "../context/AppContext";
 
 function NewsCard({ article, index, isVisible }) {
@@ -180,6 +181,12 @@ export default function NewsList() {
       style={{ padding: "96px 0", background: "transparent" }}
       ref={sectionRef}
     >
+      <SEOHead
+        title="Tin Tức & Kỹ Thuật Sơn Sàn Công Nghiệp | FUJINANO"
+        description="Cập nhật tin tức, kiến thức kỹ thuật thi công sơn sàn Epoxy, hướng dẫn mài sàn bê tông, tiêu chuẩn chống thấm và sơn chống cháy kết cấu thép."
+        keywords="kỹ thuật sơn sàn, hướng dẫn thi công sơn epoxy, định mức sơn, tiêu chuẩn sơn chống cháy"
+        canonical={typeof window !== "undefined" ? window.location.href : "https://fujinano.vn/tin-tuc"}
+      />
       <div style={{ maxWidth: "1360px", margin: "0 auto", padding: "0 32px" }}>
         <div
           style={{

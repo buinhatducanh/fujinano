@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, MapPin, CheckCircle2, Calendar } from "lucide-react";
 import { projects } from "../data/projects";
+import SEOHead from "../components/SEOHead";
 
 export default function ProjectDetail() {
   const { slug } = useParams();
@@ -30,6 +31,10 @@ export default function ProjectDetail() {
     );
   }
 
+  const pageTitle = `${project.title} - ${project.client} | Dự Án FUJINANO`;
+  const pageDescription = `Dự án ${project.title} tại ${project.location} với diện tích ${project.area}. Hạng mục thi công: ${project.service} đạt chuẩn chất lượng quốc tế.`;
+  const currentUrl = typeof window !== "undefined" ? window.location.href : `https://fujinano.vn/du-an/${project.slug}`;
+
   return (
     <div
       style={{
@@ -39,6 +44,24 @@ export default function ProjectDetail() {
         paddingBottom: "100px",
       }}
     >
+      <SEOHead
+        title={pageTitle}
+        description={pageDescription}
+        keywords={`${project.service}, ${project.title}, ${project.client}, thi công sơn sàn, dự án fujinano`}
+        canonical={currentUrl}
+        ogImage={project.img}
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "CreativeWork",
+          headline: project.title,
+          description: pageDescription,
+          image: [project.img],
+          author: {
+            "@type": "Organization",
+            name: "FUJINANO VIỆT NAM",
+          },
+        }}
+      />
       {/* Hero Banner */}
       <div
         style={{

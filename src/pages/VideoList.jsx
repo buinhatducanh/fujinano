@@ -16,6 +16,7 @@ import {
   Layers,
   ArrowRight
 } from "lucide-react";
+import SEOHead from "../components/SEOHead";
 import { useAppContext } from "../context/AppContext";
 
 export default function VideoList() {
@@ -101,6 +102,12 @@ export default function VideoList() {
         color: "#ffffff",
       }}
     >
+      <SEOHead
+        title="Thư Viện Video & Shorts Kỹ Thuật Sơn Sàn | FUJINANO"
+        description="Xem toàn bộ video quy trình thi công thực tế, thử nghiệm búa đập va đập cực hạn, ngâm nước chống thấm và mẹo kỹ thuật sơn từ chuyên gia FUJINANO."
+        keywords="video thi công sơn sàn, youtube shorts sơn epoxy, kỹ thuật sơn sàn fujinano, test va đập sơn"
+        canonical={typeof window !== "undefined" ? window.location.href : "https://fujinano.vn/video"}
+      />
       <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 20px" }}>
         {/* ================================================================= */}
         {/* 1. TOP HEADER & SEARCH BAR                                        */}

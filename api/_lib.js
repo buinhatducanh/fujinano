@@ -13,7 +13,7 @@ export const JWT_SECRET =
 export const ADMIN_USERNAME = process.env.ADMIN_USERNAME || "admin";
 export const ADMIN_PASSWORD_HASH =
   process.env.ADMIN_PASSWORD_HASH ||
-  "$2b$10$Qz8afCgFh4cJstrAwctVm.J7unczujpLJPt.Jr8FqpLv3zwNvE52m";
+  "$2b$10$1rhqiaM/5t7Ra7LjRk58jua/3cUla5NHrDe4lDD4KSS344lvblJl2";
 
 export const sql = neon(DATABASE_URL);
 

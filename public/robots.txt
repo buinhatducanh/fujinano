@@ -1,0 +1,13 @@
+# Robots.txt for FUJINANO (https://fujinano.vn)
+# Toan quyen thu thap du lieu cho Google, Bing, Facebook bot va cam indexing khu vuc quan tri CMS
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /api/
+Disallow: /api/*
+
+# Crawl Delay & Sitemap reference
+Crawl-delay: 1
+Sitemap: https://fujinano.vn/sitemap.xml

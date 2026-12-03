@@ -77,7 +77,7 @@ export default function Footer({ onOpenOrderModal }) {
     <footer
       id="about"
       style={{
-        background: "#041232",
+        background: "#0a2858",
         borderTop: "2px solid #dc2626",
         position: "relative",
         color: "#ffffff",

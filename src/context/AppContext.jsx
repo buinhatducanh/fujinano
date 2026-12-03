@@ -20,6 +20,14 @@ export const defaultSiteSettings = {
   googleMapsEmbed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3928.793466185671!2d105.7725488758832!3d10.033924372445885!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31a0881f185d56ab%3A0xe54d3e098939b986!2zNDUgTeG6rXUgVGjDom4sIEPDoWkgS2jhur8sIE5pbmggS2nhu4F1LCBD4bqnbiBUaMah!5e0!3m2!1svi!2s!4v1716180000000!5m2!1svi!2s",
   website: "www.fujinano.vn",
   slogan: "Sơn Công Nghiệp & Chống Thấm Công Nghệ Nano Nhật Bản",
+  heroPanelImage: "/images/slider/epoxy_floor.png",
+  heroPanelMobileImage: "/images/slider/epoxy_floor.png",
+  heroPanelAlt: "Sơn Công Nghiệp FUJINANO - Giải Pháp Sơn Sàn Epoxy & Chống Thấm",
+  heroPanelLink: "/#products",
+  heroPanelCaption: "",
+  cloudinaryCloudName: "fujinano",
+  cloudinaryApiKey: "818646938471346",
+  cloudinaryFolder: "fujinano/panels",
 };
 
 export const defaultPolicies = {
@@ -236,6 +244,24 @@ export function AppProvider({ children }) {
       })
       .catch(() => {});
 
+    fetch("/api/neon/site-settings")
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.success && res.data) {
+          setSiteSettings((prev) => ({ ...defaultSiteSettings, ...prev, ...res.data }));
+        }
+      })
+      .catch(() => {});
+
+    fetch("/api/neon/products")
+      .then((res) => res.json())
+      .then((res) => {
+        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+          setProducts(res.data);
+        }
+      })
+      .catch(() => {});
+
     if (adminToken) {
       fetchInquiriesFromDb(adminToken);
     }
@@ -266,19 +292,41 @@ export function AppProvider({ children }) {
     localStorage.setItem("fujinano_videos", JSON.stringify(videos));
   }, [videos]);
 
+  const syncProductsToDb = (nextList) => {
+    if (!adminToken) return;
+    fetch("/api/neon/products", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ products: nextList }),
+    }).catch(() => {});
+  };
+
   // Product Actions
   const updateProduct = (id, updatedFields) => {
-    setProducts((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...updatedFields } : item))
-    );
+    setProducts((prev) => {
+      const next = prev.map((item) => (item.id === id ? { ...item, ...updatedFields } : item));
+      syncProductsToDb(next);
+      return next;
+    });
   };
 
   const addProduct = (newProduct) => {
-    setProducts((prev) => [newProduct, ...prev]);
+    setProducts((prev) => {
+      const next = [newProduct, ...prev];
+      syncProductsToDb(next);
+      return next;
+    });
   };
 
   const deleteProduct = (id) => {
-    setProducts((prev) => prev.filter((item) => item.id !== id));
+    setProducts((prev) => {
+      const next = prev.filter((item) => item.id !== id);
+      syncProductsToDb(next);
+      return next;
+    });
   };
 
   // Article Actions
@@ -298,7 +346,20 @@ export function AppProvider({ children }) {
 
   // Settings Actions
   const updateSiteSettings = (newSettings) => {
-    setSiteSettings((prev) => ({ ...prev, ...newSettings }));
+    setSiteSettings((prev) => {
+      const merged = { ...prev, ...newSettings };
+      if (adminToken) {
+        fetch("/api/neon/site-settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${adminToken}`,
+          },
+          body: JSON.stringify(merged),
+        }).catch(() => {});
+      }
+      return merged;
+    });
   };
 
   // Policies Actions

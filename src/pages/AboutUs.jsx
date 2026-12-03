@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ShieldCheck, Award, Factory, Users, CheckCircle2, MapPin, Phone, Mail, ArrowRight } from "lucide-react";
+import SEOHead from "../components/SEOHead";
 
 export default function AboutUs({ onOpenOrderModal }) {
   const stats = [
@@ -19,6 +20,12 @@ export default function AboutUs({ onOpenOrderModal }) {
 
   return (
     <div style={{ minHeight: "100vh", padding: "110px 0 60px", color: "#ffffff", position: "relative", zIndex: 1 }}>
+      <SEOHead
+        title="Về Chúng Tôi - FUJINANO | 12+ Năm Tiên Phong Sơn Sàn Công Nghệ Nhật Bản"
+        description="Giới thiệu Công ty TNHH FUJI NANO Việt Nam - Hơn 12 năm dẫn đầu về sản xuất và thi công sơn sàn Epoxy, sơn chống thấm Polyurethane, sơn chống cháy kết cấu thép chuẩn ISO."
+        keywords="về fujinano, công ty fuji nano việt nam, sơn nhật bản cần thơ, nhà máy sản xuất sơn epoxy"
+        canonical={typeof window !== "undefined" ? window.location.href : "https://fujinano.vn/ve-chung-toi"}
+      />
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 20px" }}>
         
         {/* Breadcrumb */}

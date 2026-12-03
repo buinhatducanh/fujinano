@@ -56,8 +56,8 @@ export default function ProductCard({ product, onOpenOrder }) {
             onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
           />
 
-          {/* Discount Tag */}
-          {product.discount > 0 && (
+          {/* Smart Discount / Factory Price Tag */}
+          {product.discount > 0 ? (
             <div
               style={{
                 position: "absolute",
@@ -65,14 +65,32 @@ export default function ProductCard({ product, onOpenOrder }) {
                 right: "8px",
                 background: "#dc2626",
                 color: "#ffffff",
-                padding: "2px 6px",
+                padding: "3px 7px",
                 fontSize: "11px",
-                fontWeight: 700,
+                fontWeight: 800,
                 borderRadius: "4px",
                 zIndex: 2,
               }}
             >
               -{product.discount}%
+            </div>
+          ) : (
+            <div
+              style={{
+                position: "absolute",
+                top: "8px",
+                right: "8px",
+                background: "rgba(15, 23, 42, 0.88)",
+                border: "1px solid rgba(56, 189, 248, 0.45)",
+                color: "#38bdf8",
+                padding: "3px 8px",
+                fontSize: "10.5px",
+                fontWeight: 700,
+                borderRadius: "4px",
+                zIndex: 2,
+              }}
+            >
+              Giá Sỉ Gốc
             </div>
           )}
         </div>
@@ -97,14 +115,27 @@ export default function ProductCard({ product, onOpenOrder }) {
             {product.shortName || product.name}
           </h3>
 
-          {/* Price */}
-          <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px" }}>
-            <span style={{ fontSize: "17px", fontWeight: 800, color: "#f87171" }}>
+          {/* Smart Price */}
+          <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "8px", flexWrap: "wrap" }}>
+            <span style={{ fontSize: "17px", fontWeight: 800, color: product.discount > 0 ? "#f87171" : "#38bdf8" }}>
               ₫{product.price.toLocaleString("vi-VN")}
             </span>
-            {product.originalPrice && (
+            {product.discount > 0 && product.originalPrice > product.price ? (
               <span style={{ fontSize: "12px", color: "#94a3b8", textDecoration: "line-through" }}>
                 ₫{product.originalPrice.toLocaleString("vi-VN")}
+              </span>
+            ) : (
+              <span
+                style={{
+                  fontSize: "10.5px",
+                  color: "#34d399",
+                  background: "rgba(16, 185, 129, 0.14)",
+                  padding: "1px 6px",
+                  borderRadius: "4px",
+                  fontWeight: 600,
+                }}
+              >
+                Giá Xuất Xưởng
               </span>
             )}
           </div>

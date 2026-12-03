@@ -1,22 +1,52 @@
-import React, { useState } from "react";
-import { X, CheckCircle2, Phone, Send, ShieldCheck, Truck } from "lucide-react";
-import { products } from "../data/products";
+import React, { useState, useEffect } from "react";
+import { X, CheckCircle2, Phone, Send } from "lucide-react";
+import { products as defaultProducts } from "../data/products";
 import { useAppContext } from "../context/AppContext";
 
+const fieldLabelStyle = {
+  display: "block",
+  fontSize: "14px",
+  fontWeight: 700,
+  color: "#1e293b",
+  marginBottom: "5px",
+};
+
+const fieldInputStyle = {
+  width: "100%",
+  padding: "10px 13px",
+  borderRadius: "8px",
+  background: "#ffffff",
+  border: "1.5px solid #cbd5e1",
+  color: "#0f172a",
+  fontSize: "15px",
+  outline: "none",
+};
+
 export default function OrderModal({ isOpen, onClose, product, initialVariant, initialColor, initialQuantity = 1 }) {
-  const { addInquiry, siteSettings } = useAppContext();
+  const { addInquiry, siteSettings, products } = useAppContext();
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
     address: "",
     note: "",
-    website_trap: "", // Honeypot field for bot spam detection
+    website_trap: "",
   });
   const [isSuccess, setIsSuccess] = useState(false);
 
+  // Lock background page scroll while modal is open
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const currentProduct = product || products[0];
+  const productList = products?.length ? products : defaultProducts;
+  const currentProduct = product || productList[0];
   const selectedVolume = initialVariant || currentProduct.volumes?.[0]?.name || "Thùng 18 Lít";
   const selectedColor = initialColor || currentProduct.colors?.[0]?.name || "Tiêu chuẩn";
   const selectedPrice = initialVariant
@@ -52,110 +82,111 @@ export default function OrderModal({ isOpen, onClose, product, initialVariant, i
         position: "fixed",
         inset: 0,
         zIndex: 9999,
-        background: "rgba(0, 8, 25, 0.75)",
-        backdropFilter: "blur(6px)",
-        WebkitBackdropFilter: "blur(6px)",
+        background: "rgba(15, 23, 42, 0.72)",
+        backdropFilter: "blur(4px)",
+        WebkitBackdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "16px",
+        padding: "12px",
       }}
       onClick={handleClose}
     >
       <div
         style={{
-          background: "linear-gradient(135deg, #081534 0%, #030c22 100%)",
+          background: "#ffffff",
           borderRadius: "14px",
           width: "100%",
-          maxWidth: "500px",
-          maxHeight: "92vh",
-          overflowY: "auto",
-          boxShadow: "0 20px 50px rgba(0,0,0,0.5)",
+          maxWidth: "560px",
+          boxShadow: "0 24px 60px rgba(0, 0, 0, 0.35)",
           position: "relative",
-          color: "#ffffff",
-          border: "1px solid rgba(255, 255, 255, 0.15)",
+          color: "#0f172a",
+          border: "1px solid #e2e8f0",
           fontFamily: "'DM Sans', sans-serif",
+          overflow: "hidden",
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Modal */}
+        {/* Header trắng sạch, gọn gàng */}
         <div
           style={{
-            padding: "18px 22px",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+            padding: "14px 20px",
+            borderBottom: "1px solid #e2e8f0",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            background: "rgba(2, 10, 28, 0.8)",
-            color: "#ffffff",
-            borderRadius: "13px 13px 0 0",
+            background: "#f8fafc",
           }}
         >
           <div>
-            <h3 style={{ fontSize: "16px", fontWeight: 700, margin: 0 }}>
-              ĐỂ LẠI THÔNG TIN ĐẶT MUA / BÁO GIÁ
+            <h3 style={{ fontSize: "18px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
+              Đặt Hàng &amp; Nhận Báo Giá
             </h3>
-            <p style={{ fontSize: "12px", color: "#94a3b8", margin: "3px 0 0" }}>
-              Kỹ sư FUJINANO sẽ gọi lại tư vấn kỹ thuật &amp; báo giá trong 5-15 phút
+            <p style={{ fontSize: "13px", color: "#475569", margin: "2px 0 0" }}>
+              Để lại số điện thoại, nhân viên sẽ gọi lại ngay.
             </p>
           </div>
           <button
+            type="button"
             onClick={handleClose}
+            aria-label="Đóng"
             style={{
-              background: "rgba(255,255,255,0.1)",
+              background: "#e2e8f0",
               border: "none",
               borderRadius: "50%",
-              width: "30px",
-              height: "30px",
+              width: "34px",
+              height: "34px",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               cursor: "pointer",
-              color: "#ffffff",
+              color: "#334155",
+              flexShrink: 0,
             }}
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
 
         {isSuccess ? (
-          <div style={{ padding: "36px 24px", textAlign: "center" }}>
-            <CheckCircle2 size={52} color="#34d399" style={{ margin: "0 auto 14px" }} />
-            <h4 style={{ fontSize: "18px", fontWeight: 700, color: "#ffffff", marginBottom: "8px" }}>
-              ĐÃ GỬI THÔNG TIN THÀNH CÔNG!
+          <div style={{ padding: "32px 24px", textAlign: "center" }}>
+            <CheckCircle2 size={52} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+            <h4 style={{ fontSize: "19px", fontWeight: 800, color: "#0f172a", marginBottom: "8px" }}>
+              Đã Gửi Thành Công!
             </h4>
-            <p style={{ fontSize: "13.5px", color: "#cbd5e1", lineHeight: 1.6, marginBottom: "22px" }}>
-              Cảm ơn quý khách <strong>{formData.name}</strong>. Kỹ sư tư vấn sẽ gọi vào số điện thoại{" "}
-              <strong style={{ color: "#ff4d4f" }}>{formData.phone}</strong> trong vòng 5-15 phút để xác nhận số lượng thùng, bảng mã màu và tiến độ giao hàng.
+            <p style={{ fontSize: "15px", color: "#334155", lineHeight: 1.55, marginBottom: "20px" }}>
+              Cảm ơn <strong>{formData.name}</strong>. Chúng tôi sẽ gọi vào số{" "}
+              <strong style={{ color: "#dc2626" }}>{formData.phone}</strong> ngay để báo giá.
             </p>
-            <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+            <div style={{ display: "flex", gap: "10px", justifyContent: "center", flexWrap: "wrap" }}>
               <a
                 href={`tel:${siteSettings?.hotlineRaw || "0947707616"}`}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "6px",
-                  padding: "10px 18px",
+                  gap: "8px",
+                  padding: "11px 18px",
                   background: "#dc2626",
                   color: "#ffffff",
                   borderRadius: "8px",
                   textDecoration: "none",
                   fontWeight: 700,
-                  fontSize: "13.5px",
+                  fontSize: "14.5px",
                 }}
               >
-                <Phone size={15} /> Gọi Hotline: {siteSettings?.hotline || "0947.707.616"}
+                <Phone size={16} /> Gọi Ngay: {siteSettings?.hotline || "0947.707.616"}
               </a>
               <button
+                type="button"
                 onClick={handleClose}
                 style={{
-                  padding: "10px 18px",
-                  background: "rgba(255, 255, 255, 0.1)",
-                  color: "#ffffff",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  padding: "11px 20px",
+                  background: "#f1f5f9",
+                  color: "#0f172a",
+                  border: "1px solid #cbd5e1",
                   borderRadius: "8px",
-                  fontWeight: 600,
-                  fontSize: "13.5px",
+                  fontWeight: 700,
+                  fontSize: "14.5px",
                   cursor: "pointer",
                 }}
               >
@@ -164,66 +195,49 @@ export default function OrderModal({ isOpen, onClose, product, initialVariant, i
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ padding: "20px 22px" }}>
-            {/* Tóm tắt thùng sơn đã chọn */}
+          <form onSubmit={handleSubmit} style={{ padding: "16px 20px 18px" }}>
+            {/* Tóm tắt sản phẩm 1 dòng gọn */}
             <div
               style={{
                 display: "flex",
                 gap: "12px",
-                padding: "12px",
-                background: "rgba(2, 10, 28, 0.6)",
+                padding: "10px 12px",
+                background: "#f8fafc",
                 borderRadius: "8px",
-                marginBottom: "18px",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
+                marginBottom: "14px",
+                border: "1px solid #e2e8f0",
+                alignItems: "center",
               }}
             >
               <img
                 src={currentProduct.images?.[0] || "/images/slider/epoxy_floor.png"}
-                alt={currentProduct.name}
+                alt={currentProduct.shortName || currentProduct.name}
                 style={{
-                  width: "64px",
-                  height: "64px",
+                  width: "48px",
+                  height: "48px",
                   objectFit: "contain",
                   background: "#ffffff",
-                  padding: "4px",
+                  padding: "3px",
                   borderRadius: "6px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  border: "1px solid #e2e8f0",
                   flexShrink: 0,
                 }}
               />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <h4
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    color: "#ffffff",
-                    margin: "0 0 3px",
-                    lineHeight: 1.35,
-                    display: "-webkit-box",
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                  }}
-                >
-                  {currentProduct.name}
-                </h4>
-                <div style={{ fontSize: "11.5px", color: "#94a3b8", marginBottom: "3px" }}>
-                  Quy cách: <strong style={{ color: "#38bdf8" }}>{selectedVolume}</strong> | Màu: <strong style={{ color: "#38bdf8" }}>{selectedColor}</strong>
+                <div style={{ fontSize: "14.5px", fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {currentProduct.shortName || currentProduct.name}
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: "14.5px", fontWeight: 800, color: "#ff4d4f" }}>
-                    ₫{totalPrice.toLocaleString("vi-VN")}
-                  </span>
-                  <span style={{ fontSize: "11.5px", color: "#94a3b8" }}>
-                    Số lượng: x{initialQuantity} thùng
-                  </span>
+                <div style={{ fontSize: "12.5px", color: "#475569" }}>
+                  {selectedVolume} • SL: {initialQuantity} thùng
                 </div>
+              </div>
+              <div style={{ fontSize: "16px", fontWeight: 800, color: "#dc2626", whiteSpace: "nowrap" }}>
+                {totalPrice.toLocaleString("vi-VN")} ₫
               </div>
             </div>
 
-            {/* Form Fields */}
+            {/* Form 2 cột trên desktop giúp vừa 1 màn hình không bị scroll dọc */}
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              {/* Security Honeypot Anti-Spam Field */}
               <input
                 type="text"
                 name="website_trap"
@@ -234,165 +248,100 @@ export default function OrderModal({ isOpen, onClose, product, initialVariant, i
                 style={{ display: "none", position: "absolute", left: "-9999px", opacity: 0 }}
                 aria-hidden="true"
               />
-              <div>
-                <label style={{ display: "block", fontSize: "12.5px", fontWeight: 600, color: "#cbd5e1", marginBottom: "5px" }}>
-                  Họ và tên quý khách *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ví dụ: Anh Hoàng / Chị Mai (Nhà thầu / Chủ xưởng)"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    background: "rgba(2, 10, 28, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "#ffffff",
-                    fontSize: "13.5px",
-                    outline: "none",
-                  }}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "#38bdf8")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)")}
-                />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }} className="grid-2">
+                <div>
+                  <label htmlFor="order-name" style={fieldLabelStyle}>Tên của anh / chị *</label>
+                  <input
+                    id="order-name"
+                    name="name"
+                    type="text"
+                    required
+                    placeholder="Ví dụ: Anh Hùng"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    style={fieldInputStyle}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = "#1d4ed8")}
+                    onBlur={(e) => (e.currentTarget.style.borderColor = "#cbd5e1")}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="order-phone" style={fieldLabelStyle}>Số điện thoại *</label>
+                  <input
+                    id="order-phone"
+                    name="phone"
+                    type="tel"
+                    required
+                    placeholder="0912 345 678"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    style={fieldInputStyle}
+                    onFocus={(e) => (e.currentTarget.style.borderColor = "#1d4ed8")}
+                    onBlur={(e) => (e.currentTarget.style.borderColor = "#cbd5e1")}
+                  />
+                </div>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "12.5px", fontWeight: 600, color: "#cbd5e1", marginBottom: "5px" }}>
-                  Số điện thoại nhận tư vấn &amp; báo giá *
-                </label>
+                <label htmlFor="order-address" style={fieldLabelStyle}>Địa chỉ nhận hàng (nếu có)</label>
                 <input
-                  type="tel"
-                  required
-                  placeholder="Nhập số điện thoại (VD: 0912 345 678)"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    background: "rgba(2, 10, 28, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "#ffffff",
-                    fontSize: "13.5px",
-                    outline: "none",
-                  }}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "#38bdf8")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)")}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "12.5px", fontWeight: 600, color: "#cbd5e1", marginBottom: "5px" }}>
-                  Địa chỉ giao hàng (Tỉnh / Thành phố / Tên Công Trình)
-                </label>
-                <input
+                  id="order-address"
+                  name="address"
                   type="text"
-                  placeholder="Ví dụ: KCN Trà Nóc, Cần Thơ hoặc Quận 7, TP.HCM"
+                  placeholder="Ví dụ: Cần Thơ hoặc TP.HCM"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    background: "rgba(2, 10, 28, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "#ffffff",
-                    fontSize: "13.5px",
-                    outline: "none",
-                  }}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "#38bdf8")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)")}
+                  style={fieldInputStyle}
+                  onFocus={(e) => (e.currentTarget.style.borderColor = "#1d4ed8")}
+                  onBlur={(e) => (e.currentTarget.style.borderColor = "#cbd5e1")}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "12.5px", fontWeight: 600, color: "#cbd5e1", marginBottom: "5px" }}>
-                  Diện tích cần sơn hoặc ghi chú thêm
-                </label>
-                <textarea
-                  rows={2}
-                  placeholder="Ví dụ: Cần sơn 500m2 sàn nhà xưởng, giao trong tuần..."
+                <label htmlFor="order-note" style={fieldLabelStyle}>Ghi chú thêm (không bắt buộc)</label>
+                <input
+                  id="order-note"
+                  name="note"
+                  type="text"
+                  placeholder="Ví dụ: Diện tích cần sơn hoặc thời gian giao..."
                   value={formData.note}
                   onChange={(e) => setFormData({ ...formData, note: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    background: "rgba(2, 10, 28, 0.7)",
-                    border: "1px solid rgba(255, 255, 255, 0.2)",
-                    color: "#ffffff",
-                    fontSize: "13.5px",
-                    outline: "none",
-                    resize: "vertical",
-                  }}
-                  onFocus={(e) => (e.currentTarget.style.borderColor = "#38bdf8")}
-                  onBlur={(e) => (e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.2)")}
+                  style={fieldInputStyle}
+                  onFocus={(e) => (e.currentTarget.style.borderColor = "#1d4ed8")}
+                  onBlur={(e) => (e.currentTarget.style.borderColor = "#cbd5e1")}
                 />
               </div>
 
-              {/* Cam kết */}
-              <div
-                style={{
-                  display: "flex",
-                  gap: "12px",
-                  fontSize: "11.5px",
-                  color: "#cbd5e1",
-                  padding: "8px 12px",
-                  background: "rgba(255, 255, 255, 0.06)",
-                  borderRadius: "6px",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <ShieldCheck size={13} color="#34d399" />
-                  <span>100% Chính hãng</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <Truck size={13} color="#38bdf8" />
-                  <span>Giao tận nơi</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                  <CheckCircle2 size={13} color="#34d399" />
-                  <span>CO/CQ &amp; VAT</span>
-                </div>
-              </div>
-
-              {/* Nút gửi */}
               <button
                 type="submit"
                 style={{
                   width: "100%",
-                  padding: "12px",
+                  padding: "13px",
                   background: "#dc2626",
                   color: "#ffffff",
                   border: "none",
                   borderRadius: "8px",
-                  fontSize: "14px",
-                  fontWeight: 700,
+                  fontSize: "15.5px",
+                  fontWeight: 800,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "6px",
-                  marginTop: "4px",
-                  transition: "background 0.2s",
+                  gap: "8px",
+                  marginTop: "2px",
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "#b91c1c")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "#dc2626")}
               >
-                <Send size={15} />
-                <span>GỬI YÊU CẦU BÁO GIÁ NGAY</span>
+                <Send size={17} />
+                <span>GỬI YÊU CẦU NGAY</span>
               </button>
 
-              <div style={{ textAlign: "center", marginTop: "2px" }}>
-                <span style={{ fontSize: "12px", color: "#94a3b8" }}>
-                  Hoặc gọi hotline trực tiếp:{" "}
+              <div style={{ textAlign: "center" }}>
+                <span style={{ fontSize: "13.5px", color: "#475569" }}>
+                  Cần gấp? Gọi ngay:{" "}
                   <a
                     href={`tel:${siteSettings?.hotlineRaw || "0947707616"}`}
-                    style={{ color: "#38bdf8", fontWeight: 700, textDecoration: "underline" }}
+                    style={{ color: "#1d4ed8", fontWeight: 800, textDecoration: "underline" }}
                   >
                     {siteSettings?.hotline || "0947.707.616"}
                   </a>

@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <!-- Trang chu -->
+  <url>
+    <loc>https://fujinano.vn/</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- Trang danh sach du an -->
+  <url>
+    <loc>https://fujinano.vn/du-an</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Trang danh sach tin tuc & ky thuat -->
+  <url>
+    <loc>https://fujinano.vn/tin-tuc</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- Trang danh sach video huong dan -->
+  <url>
+    <loc>https://fujinano.vn/video</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Trang gioi thieu & ve chung toi -->
+  <url>
+    <loc>https://fujinano.vn/ve-chung-toi</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/gioi-thieu</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+
+  <!-- Trang lien he & bao gia -->
+  <url>
+    <loc>https://fujinano.vn/lien-he</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Danh muc san pham chu luc -->
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-epoxy-tu-phang-fuji-nano-18l</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-epoxy-18l.jpg</image:loc>
+      <image:title>Sơn Epoxy Tự Phẳng 18L FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-chong-tham-polyurethane-pu-fuji-nano-20kg</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-waterproof-18l.jpg</image:loc>
+      <image:title>Sơn Chống Thấm Polyurethane PU 20kg FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-chong-chay-ket-cau-thep-fuji-nano-20kg</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-fireproof-20kg.jpg</image:loc>
+      <image:title>Sơn Chống Cháy Kết Cấu Thép 120 Phút 20kg FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-san-the-thao-tennis-cau-long-fuji-nano-18l</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-sports-18l.jpg</image:loc>
+      <image:title>Sơn Sân Thể Thao Tennis Cầu Lông 18L FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-epoxy-he-lan-goc-dau-fuji-nano-18l</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-epoxy-roller-18l.jpg</image:loc>
+      <image:title>Sơn Epoxy Hệ Lăn Gốc Dầu 18L FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-giao-thong-nhiet-deo-phan-quang-25kg</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-traffic-20kg.jpg</image:loc>
+      <image:title>Sơn Giao Thông Nhiệt Dẻo Phản Quang 25kg FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-lot-epoxy-khang-kiem-sau-fuji-nano-18l</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-primer-18l.jpg</image:loc>
+      <image:title>Sơn Lót Kháng Kiềm Nano Thẩm Thấu Sâu 18L FUJINANO</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/san-pham/thung-son-mai-tang-cung-danh-bong-be-tong-liquid-hardener-20l</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://fujinano.vn/images/products/fn-hardener-20l.jpg</image:loc>
+      <image:title>Hóa Chất Tăng Cứng Đánh Bóng Bê Tông 20L FUJINANO</image:title>
+    </image:image>
+  </url>
+
+  <!-- Du an tieu bieu -->
+  <url>
+    <loc>https://fujinano.vn/du-an/son-epoxy-nha-ga-vietjet</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/du-an/son-san-nha-may-thuc-pham-chinsu</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/du-an/san-xuong-lap-rap-o-to-isuzu</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/du-an/son-ngoai-that-chung-cu-cantavil</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/du-an/ke-vach-kcn-tra-noc</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/du-an/san-the-thao-da-nang-quan-7</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Bai viet huong dan ky thuat SEO -->
+  <url>
+    <loc>https://fujinano.vn/tin-tuc/son-expoxy-ket-cau</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/tin-tuc/quy-trinh-mai-san-be-tong</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/tin-tuc/so-sanh-son-nuoc-nippon-jotun-dulux</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- Video thi cong & thu nghiem -->
+  <url>
+    <loc>https://fujinano.vn/video/quy-trinh-thi-cong-son-san-epoxy-tu-san-phang-gmp</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/short-test-bua-dap-son-epoxy-fujinano</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/thu-nghiem-ngam-nuoc-72h-chong-tham-polyurethane-pu</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/short-meo-pha-son-epoxy-chuan-khong-von</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/huong-dan-son-san-pickleball-tennis-chong-tron-truot</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/short-hieu-ung-la-sen-chong-tham-nano</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/thuc-nghiem-dot-son-chong-chay-fujinano-1000-do</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://fujinano.vn/video/short-thi-cong-son-ke-vach-nha-kho-15-phut-kho</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+</urlset>

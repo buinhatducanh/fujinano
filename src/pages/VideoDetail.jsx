@@ -16,6 +16,7 @@ import {
   User,
   ExternalLink
 } from "lucide-react";
+import SEOHead from "../components/SEOHead";
 import { useAppContext } from "../context/AppContext";
 
 export default function VideoDetail() {
@@ -27,21 +28,8 @@ export default function VideoDetail() {
   const video = videos.find((v) => v.slug === slug);
 
   useEffect(() => {
-    if (video) {
-      document.title = `${video.title} | FUJINANO`;
-      let meta = document.querySelector('meta[name="description"]');
-      if (!meta) {
-        meta = document.createElement("meta");
-        meta.setAttribute("name", "description");
-        document.head.appendChild(meta);
-      }
-      meta.setAttribute("content", video.description || video.title);
-    }
     window.scrollTo(0, 0);
-    return () => {
-      document.title = "FUJINANO - Giải Pháp Sơn & Chống Thấm Cao Cấp Công Nghệ Nhật Bản";
-    };
-  }, [video, slug]);
+  }, [slug]);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -98,6 +86,9 @@ export default function VideoDetail() {
 
   const isShort = video.type === "short";
   const relatedVideos = videos.filter((v) => v.slug !== slug).slice(0, 4);
+  const pageTitle = `${video.title} | Video Kỹ Thuật FUJINANO`;
+  const pageDescription = video.description || `Xem video hướng dẫn kỹ thuật ${video.title} từ đội ngũ chuyên gia FUJINANO Nhật Bản.`;
+  const currentUrl = typeof window !== "undefined" ? window.location.href : `https://fujinano.vn/video/${video.slug}`;
 
   return (
     <div
@@ -109,6 +100,24 @@ export default function VideoDetail() {
         color: "#ffffff",
       }}
     >
+      <SEOHead
+        title={pageTitle}
+        description={pageDescription}
+        keywords={`${video.category || "sơn sàn epoxy"}, video thi công, hướng dẫn kỹ thuật, fujinano, test búa đập sơn`}
+        canonical={currentUrl}
+        ogType="video.other"
+        ogImage={video.thumbnail}
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "VideoObject",
+          name: video.title,
+          description: pageDescription,
+          thumbnailUrl: [video.thumbnail],
+          uploadDate: "2026-11-20",
+          contentUrl: video.youtubeUrl,
+          embedUrl: video.youtubeId ? `https://www.youtube.com/embed/${video.youtubeId}` : undefined,
+        }}
+      />
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 20px" }}>
         {/* Navigation Breadcrumb */}
         <div

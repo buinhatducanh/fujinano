@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Phone, Mail, Clock, ShieldCheck, Send, CheckCircle2 } from "lucide-react";
+import SEOHead from "../components/SEOHead";
 import { useAppContext } from "../context/AppContext";
 
 export default function Contact({ onOpenOrderModal }) {
@@ -11,6 +12,7 @@ export default function Contact({ onOpenOrderModal }) {
     email: "",
     topic: "Tư vấn chọn thùng sơn",
     message: "",
+    website_trap: "",
   });
   const [submitted, setSubmitted] = useState(false);
 
@@ -27,6 +29,7 @@ export default function Contact({ onOpenOrderModal }) {
         email: formData.email,
         topic: formData.topic,
         notes: formData.message,
+        website_trap: formData.website_trap || undefined,
       });
     }
     setSubmitted(true);
@@ -34,6 +37,12 @@ export default function Contact({ onOpenOrderModal }) {
 
   return (
     <div style={{ minHeight: "100vh", padding: "110px 0 60px", color: "#ffffff", position: "relative", zIndex: 1 }}>
+      <SEOHead
+        title="Liên Hệ & Nhận Báo Giá Nhanh | FUJINANO VIỆT NAM"
+        description="Liên hệ CÔNG TY TNHH FUJI NANO VIỆT NAM. Tổng kho: 45 Mậu Thân, Ninh Kiều, Cần Thơ. Hotline 24/7: 0947.707.616. Tư vấn kỹ thuật và báo giá sỉ tận chân công trình."
+        keywords="liên hệ fujinano, báo giá sơn sàn epoxy, hotline fujinano, đại lý sơn cần thơ"
+        canonical={typeof window !== "undefined" ? window.location.href : "https://fujinano.vn/lien-he"}
+      />
       <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "0 20px" }}>
         
         {/* Breadcrumb */}
@@ -151,72 +160,89 @@ export default function Contact({ onOpenOrderModal }) {
             </div>
           </div>
 
-          {/* Cột 2: Form gửi tin nhắn / để lại thông tin */}
+          {/* Cột 2: Form gửi tin nhắn / để lại thông tin (Nền trắng, chữ to rõ cho U40+) */}
           <div
             style={{
-              background: "rgba(8, 22, 54, 0.88)",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              borderRadius: "14px",
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "16px",
               padding: "32px",
+              color: "#0f172a",
+              boxShadow: "0 12px 32px rgba(0, 0, 0, 0.18)",
             }}
           >
-            <h2 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "8px", color: "#ffffff" }}>
-              Gửi Tin Nhắn / Yêu Cầu Báo Giá
+            <h2 style={{ fontSize: "21px", fontWeight: 800, marginBottom: "6px", color: "#0f172a" }}>
+              Gửi Yêu Cầu Tư Vấn
             </h2>
-            <p style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "20px" }}>
-              Kỹ sư FUJINANO sẽ liên hệ phản hồi trong vòng 15 phút.
+            <p style={{ fontSize: "14.5px", color: "#475569", marginBottom: "22px" }}>
+              Điền thông tin ngắn gọn, nhân viên sẽ gọi lại ngay.
             </p>
 
             {submitted ? (
-              <div style={{ padding: "40px 20px", textAlign: "center" }}>
-                <CheckCircle2 size={48} color="#34d399" style={{ margin: "0 auto 12px" }} />
-                <h3 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "8px" }}>Gửi Thành Công!</h3>
-                <p style={{ fontSize: "13.5px", color: "#cbd5e1", marginBottom: "16px" }}>
-                  Cảm ơn quý khách. Kỹ sư của chúng tôi sẽ gọi lại ngay theo số điện thoại đã cung cấp.
+              <div style={{ padding: "36px 16px", textAlign: "center" }}>
+                <CheckCircle2 size={54} color="#16a34a" style={{ margin: "0 auto 12px" }} />
+                <h3 style={{ fontSize: "20px", fontWeight: 800, marginBottom: "8px", color: "#0f172a" }}>
+                  Đã Gửi Thành Công!
+                </h3>
+                <p style={{ fontSize: "15px", color: "#334155", marginBottom: "20px" }}>
+                  Cảm ơn anh/chị. Chúng tôi sẽ gọi lại ngay theo số điện thoại đã gửi.
                 </p>
                 <button
                   onClick={() => setSubmitted(false)}
                   style={{
-                    background: "rgba(255,255,255,0.1)",
-                    color: "#fff",
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
+                    background: "#f1f5f9",
+                    color: "#0f172a",
+                    border: "1px solid #cbd5e1",
+                    padding: "11px 20px",
+                    borderRadius: "10px",
                     cursor: "pointer",
-                    fontSize: "13px",
+                    fontSize: "15px",
+                    fontWeight: 700,
                   }}
                 >
                   Gửi yêu cầu khác
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <input
+                  type="text"
+                  name="website_trap"
+                  value={formData.website_trap}
+                  onChange={(e) => setFormData({ ...formData, website_trap: e.target.value })}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  style={{ display: "none", position: "absolute", left: "-9999px", opacity: 0 }}
+                  aria-hidden="true"
+                />
                 <div>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#cbd5e1", marginBottom: "4px", fontWeight: 600 }}>
-                    Họ và tên *
+                  <label htmlFor="contact-name" style={{ display: "block", fontSize: "15px", color: "#1e293b", marginBottom: "6px", fontWeight: 700 }}>
+                    Tên của anh / chị *
                   </label>
                   <input
+                    id="contact-name"
+                    name="name"
                     type="text"
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Ví dụ: Nguyễn Văn An"
+                    placeholder="Ví dụ: Anh An"
                     style={{
                       width: "100%",
-                      background: "rgba(2, 10, 28, 0.7)",
-                      border: "1px solid rgba(255, 255, 255, 0.18)",
-                      borderRadius: "6px",
-                      padding: "9px 12px",
-                      color: "#fff",
-                      fontSize: "13.5px",
+                      background: "#ffffff",
+                      border: "1.5px solid #cbd5e1",
+                      borderRadius: "10px",
+                      padding: "13px 15px",
+                      color: "#0f172a",
+                      fontSize: "16px",
                       outline: "none",
                     }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#cbd5e1", marginBottom: "4px", fontWeight: 600 }}>
-                    Số điện thoại liên hệ *
+                  <label style={{ display: "block", fontSize: "15px", color: "#1e293b", marginBottom: "6px", fontWeight: 700 }}>
+                    Số điện thoại *
                   </label>
                   <input
                     type="tel"
@@ -226,59 +252,59 @@ export default function Contact({ onOpenOrderModal }) {
                     placeholder="Ví dụ: 0912 345 678"
                     style={{
                       width: "100%",
-                      background: "rgba(2, 10, 28, 0.7)",
-                      border: "1px solid rgba(255, 255, 255, 0.18)",
-                      borderRadius: "6px",
-                      padding: "9px 12px",
-                      color: "#fff",
-                      fontSize: "13.5px",
+                      background: "#ffffff",
+                      border: "1.5px solid #cbd5e1",
+                      borderRadius: "10px",
+                      padding: "13px 15px",
+                      color: "#0f172a",
+                      fontSize: "16px",
                       outline: "none",
                     }}
                   />
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#cbd5e1", marginBottom: "4px", fontWeight: 600 }}>
-                    Nhu cầu cần hỗ trợ
+                  <label style={{ display: "block", fontSize: "15px", color: "#1e293b", marginBottom: "6px", fontWeight: 700 }}>
+                    Cần hỗ trợ
                   </label>
                   <select
                     value={formData.topic}
                     onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
                     style={{
                       width: "100%",
-                      background: "#081534",
-                      border: "1px solid rgba(255, 255, 255, 0.18)",
-                      borderRadius: "6px",
-                      padding: "9px 12px",
-                      color: "#fff",
-                      fontSize: "13.5px",
+                      background: "#ffffff",
+                      border: "1.5px solid #cbd5e1",
+                      borderRadius: "10px",
+                      padding: "13px 15px",
+                      color: "#0f172a",
+                      fontSize: "16px",
                       outline: "none",
                     }}
                   >
-                    <option value="Tư vấn chọn thùng sơn">Tư vấn chọn thùng sơn phù hợp</option>
-                    <option value="Báo giá chiết khấu đại lý">Báo giá chiết khấu đại lý / nhà thầu</option>
-                    <option value="Khảo sát công trình trực tiếp">Khảo sát công trình trực tiếp</option>
-                    <option value="Hỗ trợ kỹ thuật thi công">Hỗ trợ kỹ thuật thi công</option>
+                    <option value="Tư vấn chọn thùng sơn">Tư vấn chọn loại sơn</option>
+                    <option value="Báo giá chiết khấu đại lý">Báo giá số lượng lớn</option>
+                    <option value="Khảo sát công trình trực tiếp">Khảo sát công trình</option>
+                    <option value="Hỗ trợ kỹ thuật thi công">Hướng dẫn thi công</option>
                   </select>
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: "12.5px", color: "#cbd5e1", marginBottom: "4px", fontWeight: 600 }}>
-                    Ghi chú thêm (Diện tích m², loại nền, địa điểm)
+                  <label style={{ display: "block", fontSize: "15px", color: "#1e293b", marginBottom: "6px", fontWeight: 700 }}>
+                    Ghi chú (không bắt buộc)
                   </label>
                   <textarea
                     rows={3}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Ví dụ: Tôi cần sơn sàn xưởng 500m² tại KCN Trà Nóc Cần Thơ..."
+                    placeholder="Ví dụ: Cần sơn nền xưởng tại Cần Thơ..."
                     style={{
                       width: "100%",
-                      background: "rgba(2, 10, 28, 0.7)",
-                      border: "1px solid rgba(255, 255, 255, 0.18)",
-                      borderRadius: "6px",
-                      padding: "9px 12px",
-                      color: "#fff",
-                      fontSize: "13.5px",
+                      background: "#ffffff",
+                      border: "1.5px solid #cbd5e1",
+                      borderRadius: "10px",
+                      padding: "13px 15px",
+                      color: "#0f172a",
+                      fontSize: "16px",
                       outline: "none",
                       resize: "vertical",
                     }}
@@ -291,19 +317,20 @@ export default function Contact({ onOpenOrderModal }) {
                     background: "#dc2626",
                     color: "#ffffff",
                     border: "none",
-                    borderRadius: "8px",
-                    padding: "11px",
-                    fontSize: "14px",
-                    fontWeight: 700,
+                    borderRadius: "10px",
+                    padding: "15px",
+                    fontSize: "16px",
+                    fontWeight: 800,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "8px",
-                    marginTop: "6px",
+                    marginTop: "4px",
                   }}
                 >
-                  <Send size={15} /> Gửi Yêu Cầu Cho Kỹ Sư
+                  <Send size={18} />
+                  <span>GỬI YÊU CẦU NGAY</span>
                 </button>
               </form>
             )}

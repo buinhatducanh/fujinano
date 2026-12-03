@@ -454,7 +454,7 @@ export default function ProductDetail({ onOpenOrderModal }) {
               <span style={{ fontSize: "26px", fontWeight: 800, color: "#ffffff" }}>
                 ₫{currentPrice.toLocaleString("vi-VN")}
               </span>
-              {originalPrice && (
+              {originalPrice > currentPrice && (
                 <span style={{ fontSize: "14px", color: "#64748b", textDecoration: "line-through" }}>
                   ₫{originalPrice.toLocaleString("vi-VN")}
                 </span>
@@ -480,15 +480,35 @@ export default function ProductDetail({ onOpenOrderModal }) {
                   marginLeft: "auto",
                 }}
               >
-                Giá sỉ tận gốc nhà máy
+                {product.marketRegion || "Giá sỉ tận gốc nhà máy"}
               </span>
+              {product.priceNote && (
+                <div
+                  style={{
+                    width: "100%",
+                    fontSize: "12px",
+                    color: "#cbd5e1",
+                    paddingTop: "6px",
+                    borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+                  }}
+                >
+                  {product.priceNote}
+                </div>
+              )}
             </div>
 
             {/* CHỌN QUY CÁCH DUNG TÍCH (THIẾT KẾ SENIOR: XANH DƯƠNG TRANG NHÃ, KHÔNG VIỀN ĐỎ) */}
             {product.volumes && product.volumes.length > 0 && (
               <div style={{ marginBottom: "16px" }}>
-                <div style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "8px" }}>
-                  Quy cách đóng gói: <strong style={{ color: "#ffffff" }}>{selectedVolume}</strong>
+                <div style={{ fontSize: "13px", color: "#94a3b8", marginBottom: "8px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+                  <span>
+                    Quy cách đóng gói: <strong style={{ color: "#ffffff" }}>{selectedVolume}</strong>
+                  </span>
+                  {currentVolumeObj?.coverage && (
+                    <span style={{ color: "#60a5fa", fontSize: "12.5px", fontWeight: 600 }}>
+                      • Định mức: {currentVolumeObj.coverage}
+                    </span>
+                  )}
                 </div>
                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                   {product.volumes.map((vol) => {

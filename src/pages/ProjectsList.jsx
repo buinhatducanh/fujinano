@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { projects } from "../data/projects";
 import { MapPin, ArrowRight, CheckCircle2, Phone, FileText } from "lucide-react";
+import SEOHead from "../components/SEOHead";
 
 export default function ProjectsList({ onOpenOrderModal }) {
   const [filter, setFilter] = useState("all");
@@ -25,6 +26,12 @@ export default function ProjectsList({ onOpenOrderModal }) {
 
   return (
     <div style={{ minHeight: "100vh", padding: "110px 0 60px", color: "#ffffff", position: "relative", zIndex: 1 }}>
+      <SEOHead
+        title="Dự Án Tiêu Biểu | FUJINANO - Thi Công Sơn Sàn Công Nghiệp Toàn Quốc"
+        description="Tổng hợp hơn 850+ dự án sơn sàn Epoxy, chống thấm sân thượng, sơn chống cháy kết cấu thép và sân thể thao hoàn thành bởi FUJINANO."
+        keywords="dự án sơn sàn epoxy, công trình sơn fujinano, thi công sơn sân bay vietjet, xưởng oto isuzu"
+        canonical={typeof window !== "undefined" ? window.location.href : "https://fujinano.vn/du-an"}
+      />
       <div style={{ maxWidth: "1280px", margin: "0 auto", padding: "0 20px" }}>
         
         {/* Breadcrumb */}

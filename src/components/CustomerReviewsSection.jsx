@@ -64,36 +64,55 @@ export default function CustomerReviewsSection() {
   ];
 
   return (
-    <div style={{ marginBottom: "40px" }}>
+    <section
+      style={{
+        width: "100%",
+        padding: "52px clamp(16px, 4vw, 64px)",
+        background: "rgba(12, 46, 100, 0.55)",
+        borderTop: "1px solid rgba(147, 197, 253, 0.14)",
+      }}
+    >
       {/* Header đánh giá */}
       <div
         style={{
           display: "flex",
-          alignItems: "center",
+          alignItems: "flex-end",
           justifyContent: "space-between",
-          marginBottom: "16px",
+          marginBottom: "24px",
           flexWrap: "wrap",
-          gap: "10px",
+          gap: "12px",
         }}
       >
         <div>
-          <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#ffffff", margin: 0 }}>
+          <div
+            style={{
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.1em",
+              color: "#38bdf8",
+              textTransform: "uppercase",
+              marginBottom: "4px",
+            }}
+          >
+            04 / Phản Hồi Thực Tế
+          </div>
+          <h3 style={{ fontSize: "22px", fontWeight: 800, color: "#ffffff", margin: 0 }}>
             Đánh Giá Của Khách Hàng &amp; Nhà Thầu
           </h3>
-          <p style={{ fontSize: "12.5px", color: "#94a3b8", margin: "3px 0 0" }}>
+          <p style={{ fontSize: "13px", color: "#94a3b8", margin: "4px 0 0" }}>
             Trải nghiệm thực tế từ các kỹ sư, chủ xưởng và đơn vị thi công trên toàn quốc
           </p>
         </div>
 
         {/* Tổng quan rating */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(8, 22, 54, 0.8)", padding: "6px 14px", borderRadius: "20px", border: "1px solid rgba(255,255,255,0.12)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(8, 22, 54, 0.85)", padding: "8px 16px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.12)" }}>
           <div style={{ display: "flex", color: "#f59e0b" }}>
             {[...Array(5)].map((_, i) => (
               <Star key={i} size={14} fill="#f59e0b" color="#f59e0b" />
             ))}
           </div>
-          <span style={{ fontSize: "13px", fontWeight: 800, color: "#ffffff" }}>4.9 / 5.0</span>
-          <span style={{ fontSize: "11.5px", color: "#94a3b8" }}>(1.250+ lượt đánh giá)</span>
+          <span style={{ fontSize: "13.5px", fontWeight: 800, color: "#ffffff" }}>4.9 / 5.0</span>
+          <span style={{ fontSize: "12px", color: "#94a3b8" }}>(1.250+ lượt đánh giá)</span>
         </div>
       </div>
 
@@ -210,6 +229,6 @@ export default function CustomerReviewsSection() {
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

@@ -68,8 +68,8 @@ export const products = [
     category: "epoxy",
     categoryName: "Sơn Epoxy Sàn",
     price: 1850000,
-    originalPrice: 2450000,
-    discount: 24,
+    originalPrice: 1850000,
+    discount: 0,
     rating: 4.9,
     reviewsCount: 186,
     soldCount: "1.8k",
@@ -157,8 +157,8 @@ export const products = [
     category: "chong-tham",
     categoryName: "Sơn Chống Thấm",
     price: 2150000,
-    originalPrice: 2800000,
-    discount: 23,
+    originalPrice: 2150000,
+    discount: 0,
     rating: 5.0,
     reviewsCount: 142,
     soldCount: "2.3k",
@@ -215,8 +215,8 @@ export const products = [
     category: "chong-chay",
     categoryName: "Sơn Chống Cháy",
     price: 2450000,
-    originalPrice: 3100000,
-    discount: 21,
+    originalPrice: 2450000,
+    discount: 0,
     rating: 4.8,
     reviewsCount: 95,
     soldCount: "920",
@@ -261,8 +261,8 @@ export const products = [
     category: "the-thao",
     categoryName: "Sân Thể Thao",
     price: 1650000,
-    originalPrice: 2100000,
-    discount: 21,
+    originalPrice: 1650000,
+    discount: 0,
     rating: 4.9,
     reviewsCount: 110,
     soldCount: "1.1k",
@@ -307,8 +307,8 @@ export const products = [
     category: "epoxy",
     categoryName: "Sơn Epoxy Sàn",
     price: 1350000,
-    originalPrice: 1750000,
-    discount: 23,
+    originalPrice: 1350000,
+    discount: 0,
     rating: 4.8,
     reviewsCount: 310,
     soldCount: "4.2k",
@@ -352,8 +352,8 @@ export const products = [
     category: "giao-thong",
     categoryName: "Sơn Giao Thông",
     price: 680000,
-    originalPrice: 850000,
-    discount: 20,
+    originalPrice: 680000,
+    discount: 0,
     rating: 4.7,
     reviewsCount: 88,
     soldCount: "1.5k",
@@ -394,8 +394,8 @@ export const products = [
     category: "son-lot",
     categoryName: "Sơn Lót Kháng Kiềm",
     price: 1250000,
-    originalPrice: 1550000,
-    discount: 19,
+    originalPrice: 1250000,
+    discount: 0,
     rating: 4.9,
     reviewsCount: 165,
     soldCount: "3.1k",
@@ -435,8 +435,8 @@ export const products = [
     category: "dung-cu",
     categoryName: "Mài Sàn & Đánh Bóng",
     price: 1450000,
-    originalPrice: 1850000,
-    discount: 22,
+    originalPrice: 1450000,
+    discount: 0,
     rating: 5.0,
     reviewsCount: 74,
     soldCount: "860",
@@ -465,6 +465,172 @@ export const products = [
     description: `
       <h3>HÓA CHẤT TĂNG CỨNG VÀ ĐÁNH BÓNG SÀN BÊ TÔNG</h3>
       <p>Phản ứng với Canxi Hydroxit tự do trong bê tông để tạo thành tinh thể C-S-H lấp đầy các mao dẫn rỗng, biến sàn bê tông thành bề mặt bóng loáng vĩnh cửu như đá hoa cương.</p>
+    `,
+    reviews: []
+  },
+  {
+    id: "pu-666",
+    sku: "PU-666",
+    slug: "son-lot-nano-pu-chong-gi-pu-666",
+    name: "Sơn Lót Nano PU Chống Gỉ PU-666 (Kháng Kiềm & Muối Biển, Sắt Mạ Kẽm, Nhà Tiền Chế)",
+    shortName: "Sơn Lót Nano PU Chống Gỉ PU-666",
+    category: "chong-ri",
+    categoryName: "Sơn Chống Rỉ Kim Loại",
+    price: 318000,
+    discount: 0,
+    rating: 5.0,
+    reviewsCount: 38,
+    soldCount: "640",
+    stock: 150,
+    isMall: true,
+    isFavorite: true,
+    flashSale: false,
+    location: "Tổng Kho Cần Thơ",
+    marketRegion: "Thị trường Miền Nam",
+    warehouse: "Tổng Kho Cần Thơ - 77 QL1A, T.661, P. Hưng Phú, TP. Cần Thơ",
+    priceNote: "Giá đã bao gồm 8% VAT & chi phí pha màu • Chưa bao gồm phí vận chuyển",
+    relatedSystemIds: ["pu-888-metal", "pu-888-gold24k"],
+    images: [
+      "/images/products/fn-primer-18l.jpg",
+      "/images/products/fn-rustproof-18l.jpg",
+      "/assets/iso_9001.png"
+    ],
+    volumes: [
+      { name: "Lon/1 kg", weightKg: 1, coverage: "6 - 8m² /1lớp", price: 318000 },
+      { name: "Lon/5 kg", weightKg: 5, coverage: "30 - 40m² /1lớp", price: 1580000 },
+      { name: "Thùng/15 kg", weightKg: 15, coverage: "90 - 120m² /1lớp", price: 4580000 },
+    ],
+    colors: [
+      { name: "Tiêu chuẩn (Lót chống gỉ)", code: "#dc2626" },
+    ],
+    vouchers: ["Đã gồm 8% VAT", "Miễn phí pha màu"],
+    specs: {
+      "Mã sản phẩm": "PU-666 (PRIMER)",
+      "Dòng sản phẩm": "Sơn Lót Nano PU Chống Gỉ (防錆ナノPUプライマー)",
+      "Định mức lý thuyết": "6 - 8 m²/kg/lớp",
+      "Kháng môi trường": "Kháng kiềm & muối biển, phù hợp khí hậu miền biển",
+      "Bề mặt ứng dụng": "Sắt công nghiệp, nhà tiền chế, sắt mạ kẽm",
+      "Thị trường áp dụng": "Miền Nam (Giao tại Tổng Kho Cần Thơ)",
+    },
+    description: `
+      <h3>SƠN LÓT NANO PU CHỐNG GỈ PU-666</h3>
+      <p>Hệ sơn lót Nano PU công nghệ Nhật Bản chuyên dụng cho kết cấu thép công nghiệp, nhà tiền chế và sắt mạ kẽm.</p>
+      <ul>
+        <li>Chống gỉ hiệu quả, che phủ cao.</li>
+        <li>Màng sơn siêu bám, tăng độ bám dính cho lớp sơn phủ PU-888.</li>
+        <li>Giúp cho sơn phủ được đẹp hơn & bền màu dài lâu.</li>
+        <li>Kháng kiềm & muối biển, đặc biệt phù hợp cho khu vực khí hậu miền biển.</li>
+      </ul>
+    `,
+    reviews: []
+  },
+  {
+    id: "pu-888-metal",
+    sku: "PU-888 METAL",
+    slug: "son-phu-nano-pu-kim-loai-pu-888-metal",
+    name: "Sơn Phủ Nano PU Đa Năng Dành Cho Kim Loại PU-888 METAL (PU-1K Siêu Bóng, Kháng UV & Muối Biển)",
+    shortName: "Sơn Phủ Nano PU Kim Loại PU-888",
+    category: "chong-ri",
+    categoryName: "Sơn Chống Rỉ Kim Loại",
+    price: 260000,
+    discount: 0,
+    rating: 5.0,
+    reviewsCount: 54,
+    soldCount: "920",
+    stock: 200,
+    isMall: true,
+    isFavorite: true,
+    flashSale: false,
+    location: "Tổng Kho Cần Thơ",
+    marketRegion: "Thị trường Miền Nam",
+    warehouse: "Tổng Kho Cần Thơ - 77 QL1A, T.661, P. Hưng Phú, TP. Cần Thơ",
+    priceNote: "Giá đã bao gồm 8% VAT & chi phí pha màu • Chưa bao gồm phí vận chuyển",
+    relatedSystemIds: ["pu-666"],
+    images: [
+      "/images/products/fn-rustproof-18l.jpg",
+      "/images/products/fn-primer-18l.jpg",
+      "/assets/iso_9001.png"
+    ],
+    volumes: [
+      { name: "Lon/1 kg", weightKg: 1, coverage: "6 - 8m² /1lớp", price: 260000 },
+      { name: "Lon/5 kg", weightKg: 5, coverage: "30 - 40m² /1lớp", price: 1380000 },
+      { name: "Thùng/15 kg", weightKg: 15, coverage: "90 - 120m² /1lớp", price: 3900000 },
+    ],
+    colors: [
+      { name: "Pha màu theo yêu cầu (Miễn phí)", code: "#10b981" },
+    ],
+    vouchers: ["Đã gồm 8% VAT", "Miễn phí pha màu"],
+    specs: {
+      "Mã sản phẩm": "PU-888 METAL (METAL PAINT)",
+      "Dòng sản phẩm": "Sơn Phủ Nano PU 1K Đa Năng (多機能PUナノペイント)",
+      "Định mức lý thuyết": "6 - 8 m²/kg/lớp",
+      "Kháng môi trường": "Kháng kiềm, muối biển & tia UV ngoài trời",
+      "Bề mặt ứng dụng": "Sắt công nghiệp, nhà tiền chế, sắt mạ kẽm",
+      "Thị trường áp dụng": "Miền Nam (Giao tại Tổng Kho Cần Thơ)",
+    },
+    description: `
+      <h3>SƠN PHỦ NANO PU DÀNH CHO KIM LOẠI PU-888 METAL</h3>
+      <p>Sơn phủ Nano PU-1K đa năng công nghệ Nhật Bản, tạo màng sơn siêu bóng, bền đẹp mọi công trình.</p>
+      <ul>
+        <li>Màng sơn siêu bóng, siêu bám dính, che phủ cao.</li>
+        <li>Sơn kháng kiềm & muối biển, đặc biệt phù hợp khu vực khí hậu miền biển.</li>
+        <li>Sơn kháng UV rất tốt, phù hợp công trình ngoài trời.</li>
+        <li>Tiêu chuẩn công nghiệp cho sắt công nghiệp, nhà tiền chế, sắt mạ kẽm.</li>
+      </ul>
+    `,
+    reviews: []
+  },
+  {
+    id: "pu-888-gold24k",
+    sku: "PU-888 GOLD24K",
+    slug: "son-nhu-vang-gold-24k-anh-kim-pu-888-gold24k",
+    name: "Sơn Nhũ Vàng Gold 24K Ánh Kim PU-888 GOLD24K (Nano PU-1K Siêu Bóng, Kháng UV)",
+    shortName: "Sơn Nhũ Vàng Gold 24K PU-888",
+    category: "chong-ri",
+    categoryName: "Sơn Chống Rỉ Kim Loại",
+    price: 398000,
+    discount: 0,
+    rating: 5.0,
+    reviewsCount: 29,
+    soldCount: "410",
+    stock: 110,
+    isMall: true,
+    isFavorite: true,
+    flashSale: false,
+    location: "Tổng Kho Cần Thơ",
+    marketRegion: "Thị trường Miền Nam",
+    warehouse: "Tổng Kho Cần Thơ - 77 QL1A, T.661, P. Hưng Phú, TP. Cần Thơ",
+    priceNote: "Giá đã bao gồm 8% VAT & chi phí pha màu • Chưa bao gồm phí vận chuyển",
+    relatedSystemIds: ["pu-666"],
+    images: [
+      "/images/products/fn-rustproof-18l.jpg",
+      "/assets/iso_9001.png"
+    ],
+    volumes: [
+      { name: "Lon/1 kg", weightKg: 1, coverage: "6 - 8m² /1lớp", price: 398000 },
+      { name: "Lon/5 kg", weightKg: 5, coverage: "30 - 40m² /1lớp", price: 1990000 },
+      { name: "Thùng/15 kg", weightKg: 15, coverage: "90 - 120m² /1lớp", price: 5970000 },
+    ],
+    colors: [
+      { name: "Nhũ Vàng 24K Ánh Kim", code: "#d97706" },
+    ],
+    vouchers: ["Đã gồm 8% VAT", "Miễn phí pha màu"],
+    specs: {
+      "Mã sản phẩm": "PU-888 GOLD24K",
+      "Dòng sản phẩm": "Sơn Nhũ Vàng Gold 24K - Ánh Kim",
+      "Định mức lý thuyết": "6 - 8 m²/kg/lớp",
+      "Kháng môi trường": "Kháng kiềm, muối biển & tia UV ngoài trời",
+      "Bề mặt ứng dụng": "Sắt công nghiệp, nhà tiền chế, sắt mạ kẽm, cổng biệt thự",
+      "Thị trường áp dụng": "Miền Nam (Giao tại Tổng Kho Cần Thơ)",
+    },
+    description: `
+      <h3>SƠN NHŨ VÀNG GOLD 24K - ÁNH KIM PU-888 GOLD24K</h3>
+      <p>Sơn nhũ vàng 24K ánh kim lấp lánh kết hợp công nghệ Nano PU-1K siêu bền ngoài trời.</p>
+      <ul>
+        <li>Màng sơn siêu bóng, siêu bám dính, che phủ cao.</li>
+        <li>Hiệu ứng nhũ vàng 24K ánh kim lấp lánh sang trọng.</li>
+        <li>Kháng kiềm, muối biển & tia UV rất tốt cho công trình ngoài trời.</li>
+      </ul>
     `,
     reviews: []
   }

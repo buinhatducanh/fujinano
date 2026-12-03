@@ -45,8 +45,12 @@ import {
   Video as VideoIcon,
   Film,
   Zap,
-  MessageSquare
+  MessageSquare,
+  Image as ImageIcon,
+  UploadCloud,
 } from "lucide-react";
+import SEOHead from "../components/SEOHead";
+import { slugifyVietnamese } from "../utils/slugify";
 import { useAppContext } from "../context/AppContext";
 
 export default function Admin() {
@@ -95,6 +99,29 @@ export default function Admin() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [remainingAttempts, setRemainingAttempts] = useState(null);
+
+  // Bảo mật SEO: Ngăn chặn tuyệt đối mọi cỗ máy tìm kiếm Google/Bing thu thập dữ liệu nội bộ CMS
+  useEffect(() => {
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    const originalRobots = robotsMeta ? robotsMeta.getAttribute("content") : null;
+    if (!robotsMeta) {
+      robotsMeta = document.createElement("meta");
+      robotsMeta.setAttribute("name", "robots");
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute("content", "noindex, nofollow, noarchive, nosnippet");
+    const originalTitle = document.title;
+    document.title = "Quản Trị Hệ Thống B2B | FUJINANO";
+
+    return () => {
+      if (originalRobots) {
+        robotsMeta.setAttribute("content", originalRobots);
+      } else {
+        robotsMeta.remove();
+      }
+      if (originalTitle) document.title = originalTitle;
+    };
+  }, []);
 
   // Auto-verify existing token on mount with Neon backend
   useEffect(() => {
@@ -211,7 +238,8 @@ export default function Admin() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState("dashboard"); // dashboard | articles | products | settings | policies | inquiries | security
+  const [activeTab, setActiveTab] = useState("dashboard"); // dashboard | inquiries | products | articles | videos | settings
+  const [settingsSubTab, setSettingsSubTab] = useState("general"); // general | policies | security
   const [toastMessage, setToastMessage] = useState("");
 
   const showToast = (msg) => {
@@ -281,16 +309,9 @@ export default function Admin() {
     setArticleModalOpen(true);
   };
 
-  // Tự động tạo slug và meta tags khi nhập tiêu đề
+  // Tự động tạo slug và meta tags khi nhập tiêu đề chuẩn SEO
   const handleTitleChange = (val) => {
-    const autoSlug = val
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[đĐ]/g, "d")
-      .replace(/[^a-z0-9\s-]/g, "")
-      .trim()
-      .replace(/\s+/g, "-");
+    const autoSlug = slugifyVietnamese(val);
 
     setArticleForm((prev) => ({
       ...prev,
@@ -410,11 +431,14 @@ export default function Admin() {
     categoryName: "Sơn Epoxy Sàn",
     price: 0,
     originalPrice: 0,
+    discount: 0,
     stock: 100,
     rating: 5.0,
     reviewsCount: 100,
     soldCount: "1.2k",
     flashSale: false,
+    priority: 10,
+    promoTag: "Bán Chạy",
     images: [],
     specs: {},
     description: "",
@@ -424,7 +448,41 @@ export default function Admin() {
     setEditingProduct(prod);
     setProductForm({
       ...prod,
+      originalPrice: prod.originalPrice || prod.price,
+      discount: prod.discount ?? 0,
+      priority: prod.priority ?? 10,
+      promoTag: prod.promoTag ?? (prod.flashSale ? "Bán Chạy" : ""),
       specs: prod.specs || {},
+    });
+    setProductModalOpen(true);
+  };
+
+  const openNewProductModal = () => {
+    const newId = `prod-${Date.now()}`;
+    setEditingProduct({ id: newId, isNew: true });
+    setProductForm({
+      id: newId,
+      shortName: "",
+      name: "",
+      slug: "",
+      category: "epoxy",
+      categoryName: "Sơn Epoxy Sàn",
+      price: 1850000,
+      originalPrice: 1850000,
+      discount: 0,
+      stock: 50,
+      rating: 5.0,
+      reviewsCount: 20,
+      soldCount: "100+",
+      flashSale: false,
+      priority: 1,
+      promoTag: "Đang Cần Bán",
+      images: ["/images/products/fn-epoxy-18l.jpg"],
+      specs: {
+        "Định mức thi công": "0.15 - 0.20 kg/m²",
+        "Đóng gói": "Bộ 2 thành phần (18 Lít)",
+      },
+      description: "Dòng sơn công nghiệp chất lượng cao tiêu chuẩn Nhật Bản.",
     });
     setProductModalOpen(true);
   };
@@ -436,31 +494,111 @@ export default function Admin() {
       return;
     }
 
-    const calculatedDiscount = productForm.originalPrice > productForm.price
-      ? Math.round(((productForm.originalPrice - productForm.price) / productForm.originalPrice) * 100)
-      : 0;
+    const explicitDiscount = Math.max(0, Math.min(99, Number(productForm.discount ?? 0)));
+    const finalPrice = Number(productForm.price);
+    const finalOriginalPrice =
+      explicitDiscount > 0
+        ? Math.max(finalPrice, Number(productForm.originalPrice || finalPrice))
+        : finalPrice;
 
     const updated = {
       ...productForm,
-      price: Number(productForm.price),
-      originalPrice: Number(productForm.originalPrice),
+      name: productForm.name || productForm.shortName,
+      slug: productForm.slug ? slugifyVietnamese(productForm.slug) : slugifyVietnamese(productForm.shortName || productForm.name),
+      price: finalPrice,
+      originalPrice: finalOriginalPrice,
       stock: Number(productForm.stock),
-      discount: calculatedDiscount,
+      priority: Number(productForm.priority ?? 10),
+      promoTag: productForm.promoTag || "",
+      discount: explicitDiscount,
     };
 
-    updateProduct(editingProduct.id, updated);
-    showToast(`✓ Đã cập nhật giá và thông tin thùng sơn "${productForm.shortName}"!`);
+    if (products.some((p) => p.id === editingProduct.id)) {
+      updateProduct(editingProduct.id, updated);
+      showToast(`✓ Đã cập nhật giá và thông tin thùng sơn "${productForm.shortName}"!`);
+    } else {
+      addProduct(updated);
+      showToast(`✓ Đã thêm sản phẩm "${productForm.shortName}" thành công!`);
+    }
     setProductModalOpen(false);
   };
 
   // =========================================================================
-  // 3. STATE CHO THÔNG TIN DOANH NGHIỆP & LIÊN HỆ
+  // 3. STATE CHO THÔNG TIN DOANH NGHIỆP & LIÊN HỆ + PANEL CLOUDINARY
   // =========================================================================
   const [siteForm, setSiteForm] = useState(siteSettings);
+  const [cloudinaryApiSecret, setCloudinaryApiSecret] = useState("");
+  const [panelUploadingTarget, setPanelUploadingTarget] = useState(null);
+  const [panelUploadError, setPanelUploadError] = useState("");
+
+  useEffect(() => {
+    setSiteForm((prev) => ({ ...prev, ...siteSettings }));
+  }, [siteSettings]);
+
   const handleSaveSiteSettings = (e) => {
     e.preventDefault();
     updateSiteSettings(siteForm);
-    showToast("✓ Đã lưu thông tin liên hệ và doanh nghiệp thành công!");
+    showToast("✓ Đã lưu thông tin cấu hình thành công!");
+  };
+
+  const handleUploadPanelToCloudinary = async (file, targetField = "heroPanelImage") => {
+    if (!file) return;
+    setPanelUploadError("");
+    setPanelUploadingTarget(targetField);
+    try {
+      const signRes = await fetch("/api/cloudinary/sign", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          cloudName: siteForm.cloudinaryCloudName || "fujinano",
+          apiKey: siteForm.cloudinaryApiKey || "818646938471346",
+          apiSecret: cloudinaryApiSecret,
+          folder: siteForm.cloudinaryFolder || "fujinano/panels",
+        }),
+      });
+      const signData = await signRes.json();
+      if (!signRes.ok || !signData.success) {
+        throw new Error(signData.error || "Không thể ký xác thực Cloudinary");
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("api_key", signData.apiKey);
+      formData.append("timestamp", String(signData.timestamp));
+      formData.append("signature", signData.signature);
+      formData.append("folder", signData.folder);
+
+      const uploadRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${signData.cloudName}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok || !uploadData.secure_url) {
+        throw new Error(uploadData.error?.message || "Upload lên Cloudinary thất bại");
+      }
+
+      const nextSettings = {
+        ...siteForm,
+        [targetField]: uploadData.secure_url,
+      };
+      setSiteForm(nextSettings);
+      updateSiteSettings(nextSettings);
+      showToast(
+        targetField === "heroPanelMobileImage"
+          ? "✓ Đã tải ảnh Pano Dọc (Mobile) lên Cloudinary!"
+          : "✓ Đã tải ảnh Pano Ngang (PC) lên Cloudinary!"
+      );
+    } catch (err) {
+      setPanelUploadError(err.message || "Lỗi upload Cloudinary");
+    } finally {
+      setPanelUploadingTarget(null);
+    }
   };
 
   // =========================================================================
@@ -569,14 +707,7 @@ export default function Admin() {
       alert("Vui lòng nhập tiêu đề video!");
       return;
     }
-    const slug = videoForm.title
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[đĐ]/g, "d")
-      .replace(/[^a-z0-9\s-]/g, "")
-      .trim()
-      .replace(/\s+/g, "-");
+    const slug = slugifyVietnamese(videoForm.title);
 
     const vidPayload = {
       ...videoForm,
@@ -1050,9 +1181,9 @@ export default function Admin() {
       <header
         style={{
           background: "rgba(3, 16, 48, 0.95)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.12)",
-          padding: "0 28px",
-          height: "65px",
+          borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+          padding: "0 24px",
+          height: "60px",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -1062,100 +1193,84 @@ export default function Admin() {
           backdropFilter: "blur(12px)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <div
               style={{
-                width: "34px",
-                height: "34px",
-                borderRadius: "8px",
+                width: "30px",
+                height: "30px",
+                borderRadius: "6px",
                 background: "linear-gradient(135deg, #2563eb, #38bdf8)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 fontWeight: 900,
                 color: "#fff",
-                fontSize: "16px",
+                fontSize: "14px",
               }}
             >
               FN
             </div>
-            <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               <span style={{ fontWeight: 800, fontSize: "15px", letterSpacing: "0.5px" }}>
                 FUJINANO
               </span>
               <span
                 style={{
-                  background: "#dc2626",
-                  color: "#fff",
-                  fontSize: "10px",
-                  fontWeight: 800,
-                  padding: "2px 6px",
+                  background: "rgba(56, 189, 248, 0.15)",
+                  color: "#38bdf8",
+                  fontSize: "10.5px",
+                  fontWeight: 700,
+                  padding: "1px 6px",
                   borderRadius: "4px",
-                  marginLeft: "6px",
+                  border: "1px solid rgba(56, 189, 248, 0.3)",
                 }}
               >
-                ADMIN CMS
+                CMS
               </span>
             </div>
           </div>
-          <span style={{ color: "rgba(255,255,255,0.2)" }}>|</span>
-          <span style={{ fontSize: "12.5px", color: "#94a3b8" }}>
-            Hệ Thống Quản Trị Toàn Diện B2B / Báo Giá
-          </span>
-        </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <button
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Bạn có chắc muốn khôi phục toàn bộ dữ liệu (Sản phẩm, Bài viết, Cài đặt) về mặc định ban đầu?"
-                )
-              ) {
-                resetToDefaults();
-                showToast("✓ Đã khôi phục toàn bộ dữ liệu về trạng thái ban đầu!");
-                window.location.reload();
-              }
-            }}
+          <div
             style={{
-              background: "rgba(239, 68, 68, 0.12)",
-              color: "#f87171",
-              border: "1px solid rgba(239, 68, 68, 0.3)",
-              borderRadius: "6px",
-              padding: "7px 12px",
-              fontSize: "12px",
-              fontWeight: 600,
-              cursor: "pointer",
               display: "flex",
               alignItems: "center",
               gap: "6px",
+              background: "rgba(16, 185, 129, 0.1)",
+              border: "1px solid rgba(16, 185, 129, 0.25)",
+              padding: "3px 9px",
+              borderRadius: "20px",
+              fontSize: "11px",
+              color: "#34d399",
+              fontWeight: 600,
             }}
           >
-            <RotateCcw size={13} />
-            <span>Khôi Phục Gốc</span>
-          </button>
+            <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#34d399" }}></span>
+            <span>Neon Postgres (Singapore)</span>
+          </div>
+        </div>
 
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <Link
             to="/"
             target="_blank"
             style={{
-              background: "rgba(59, 130, 246, 0.2)",
-              color: "#38bdf8",
-              border: "1px solid rgba(59, 130, 246, 0.4)",
+              background: "rgba(255, 255, 255, 0.05)",
+              color: "#cbd5e1",
+              border: "1px solid rgba(255, 255, 255, 0.1)",
               borderRadius: "6px",
-              padding: "7px 14px",
-              fontSize: "12.5px",
-              fontWeight: 700,
+              padding: "6px 12px",
+              fontSize: "12px",
+              fontWeight: 600,
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: "5px",
               textDecoration: "none",
             }}
           >
-            <Globe size={14} />
+            <Globe size={13} />
             <span>Xem Website</span>
-            <ExternalLink size={12} />
+            <ExternalLink size={11} />
           </Link>
 
           {/* User profile & Logout */}
@@ -1164,45 +1279,44 @@ export default function Admin() {
               display: "flex",
               alignItems: "center",
               gap: "8px",
-              paddingLeft: "10px",
-              borderLeft: "1px solid rgba(255, 255, 255, 0.15)",
+              paddingLeft: "8px",
+              borderLeft: "1px solid rgba(255, 255, 255, 0.1)",
             }}
           >
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
-                background: "rgba(255, 255, 255, 0.08)",
-                padding: "6px 12px",
+                gap: "5px",
+                background: "rgba(255, 255, 255, 0.06)",
+                padding: "5px 10px",
                 borderRadius: "20px",
-                fontSize: "12px",
-                border: "1px solid rgba(255, 255, 255, 0.1)",
+                fontSize: "11.5px",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
               }}
             >
-              <User size={13} color="#38bdf8" />
+              <User size={12} color="#38bdf8" />
               <span style={{ fontWeight: 700, color: "#ffffff" }}>admin</span>
             </div>
 
             <button
               onClick={handleLogout}
               style={{
-                background: "rgba(239, 68, 68, 0.15)",
+                background: "rgba(239, 68, 68, 0.12)",
                 color: "#f87171",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
+                border: "1px solid rgba(239, 68, 68, 0.25)",
                 borderRadius: "6px",
-                padding: "6px 12px",
-                fontSize: "12px",
-                fontWeight: 700,
+                padding: "5px 10px",
+                fontSize: "11.5px",
+                fontWeight: 600,
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
-                gap: "5px",
-                transition: "background 0.15s ease",
+                gap: "4px",
               }}
               title="Đăng xuất khỏi hệ thống"
             >
-              <LogOut size={13} />
+              <LogOut size={12} />
               <span>Đăng Xuất</span>
             </button>
           </div>
@@ -1212,18 +1326,18 @@ export default function Admin() {
       {/* ===================================================================== */}
       {/* BODY LAYOUT: SIDEBAR + MAIN CONTENT AREA                             */}
       {/* ===================================================================== */}
-      <div className="admin-main-layout" style={{ display: "flex", flex: 1, minHeight: "calc(100vh - 65px)" }}>
+      <div className="admin-main-layout" style={{ display: "flex", flex: 1, minHeight: "calc(100vh - 60px)" }}>
         {/* SIDEBAR NAVIGATION */}
         <aside
           className="admin-sidebar"
           style={{
-            width: "260px",
+            width: "240px",
             background: "rgba(2, 12, 38, 0.98)",
             borderRight: "1px solid rgba(255, 255, 255, 0.08)",
-            padding: "20px 14px",
+            padding: "16px 10px",
             display: "flex",
             flexDirection: "column",
-            gap: "6px",
+            gap: "4px",
             flexShrink: 0,
           }}
         >
@@ -1232,65 +1346,51 @@ export default function Admin() {
               fontSize: "11px",
               fontWeight: 700,
               textTransform: "uppercase",
-              letterSpacing: "1px",
+              letterSpacing: "0.5px",
               color: "#64748b",
-              padding: "8px 12px",
+              padding: "6px 10px",
             }}
           >
-            Menu Quản Trị
+            Quản Trị B2B
           </div>
 
           {[
             {
               id: "dashboard",
-              label: "Tổng Quan Dashboard",
+              label: "Tổng Quan",
               icon: LayoutDashboard,
               badge: null,
             },
             {
-              id: "articles",
-              label: "Bài Viết Chuẩn SEO",
-              icon: FileText,
-              badge: `${articles.length} bài`,
-            },
-            {
-              id: "products",
-              label: "Quản Lý Sản Phẩm",
-              icon: Package,
-              badge: `${products.length} SP`,
-            },
-            {
               id: "inquiries",
-              label: "Yêu Cầu Báo Giá",
+              label: "Báo Giá (Leads)",
               icon: PhoneCall,
               badge: pendingInquiriesCount > 0 ? `${pendingInquiriesCount} mới` : null,
               badgeColor: "#ef4444",
             },
             {
+              id: "products",
+              label: "Sản Phẩm",
+              icon: Package,
+              badge: `${products.length}`,
+            },
+            {
+              id: "articles",
+              label: "Bài Viết SEO",
+              icon: FileText,
+              badge: `${articles.length}`,
+            },
+            {
               id: "videos",
-              label: "Video & Shorts",
+              label: "Video Dự Án",
               icon: VideoIcon,
-              badge: `${(videos || []).length} video`,
-              badgeColor: "#ef4444",
+              badge: `${(videos || []).length}`,
             },
             {
               id: "settings",
-              label: "Thông Tin & Liên Hệ",
+              label: "Cài Đặt Hệ Thống",
               icon: Settings,
               badge: null,
-            },
-            {
-              id: "policies",
-              label: "Chính Sách & Bảo Hành",
-              icon: ShieldCheck,
-              badge: null,
-            },
-            {
-              id: "security",
-              label: "An Ninh & Kiểm Toán",
-              icon: ShieldAlert,
-              badge: "Bảo Vệ",
-              badgeColor: "#10b981",
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -1369,211 +1469,204 @@ export default function Admin() {
           {/* =================================================================== */}
           {activeTab === "dashboard" && (
             <div>
-              <div style={{ marginBottom: "26px" }}>
-                <h1 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 6px" }}>
-                  Bảng Điều Khiển Tổng Quan
-                </h1>
-                <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                  Theo dõi số lượng hàng hóa, bài viết SEO trên Google và tiếp nhận yêu cầu báo giá của nhà thầu.
-                </p>
-              </div>
-
-              {/* Neon Cloud Infrastructure Status Banner */}
+              {/* Header Bar: Tiêu Đề Gọn + Thao Tác Nhanh */}
               <div
                 style={{
-                  background: "rgba(6, 20, 52, 0.85)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "12px",
-                  padding: "16px 20px",
-                  marginBottom: "24px",
                   display: "flex",
-                  alignItems: "center",
                   justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "20px",
                   flexWrap: "wrap",
-                  gap: "16px",
+                  gap: "12px",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-                  <div
-                    style={{
-                      width: "42px",
-                      height: "42px",
-                      borderRadius: "10px",
-                      background: "rgba(56, 189, 248, 0.12)",
-                      border: "1px solid rgba(56, 189, 248, 0.25)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#38bdf8",
-                    }}
-                  >
-                    <Database size={20} />
-                  </div>
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span style={{ fontWeight: 800, fontSize: "15px", color: "#ffffff" }}>
-                        Hạ Tầng Neon Cloud Backend
-                      </span>
-                      <span
-                        style={{
-                          background: "rgba(16, 185, 129, 0.15)",
-                          color: "#34d399",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          padding: "2px 8px",
-                          borderRadius: "4px",
-                          border: "1px solid rgba(16, 185, 129, 0.3)",
-                        }}
-                      >
-                        ● Đang Hoạt Động
-                      </span>
-                    </div>
-                    <div style={{ fontSize: "12.5px", color: "#94a3b8", marginTop: "3px" }}>
-                      Branch: <strong style={{ color: "#38bdf8" }}>{neonStatus?.branch || "production"}</strong> ({neonStatus?.branchId || "br-purple-dream-a118wnr7"}) · Region: <strong>{neonStatus?.region || "ap-southeast-1"} (Singapore)</strong>
-                    </div>
-                  </div>
+                <div>
+                  <h1 style={{ fontSize: "22px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                    Tổng Quan Hệ Thống
+                  </h1>
                 </div>
 
-                <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
-                  <div style={{ background: "rgba(255,255,255,0.05)", padding: "8px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>LAKEBASE POSTGRES</div>
-                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#34d399", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>✓ Connected (Pooler)</span>
-                    </div>
-                  </div>
+                {/* 3 Nút Thao Tác Nhanh */}
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    onClick={openNewProductModal}
+                    style={{
+                      background: "rgba(37, 99, 235, 0.15)",
+                      color: "#38bdf8",
+                      border: "1px solid rgba(37, 99, 235, 0.3)",
+                      borderRadius: "6px",
+                      padding: "7px 12px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>Thêm Sản Phẩm</span>
+                  </button>
 
-                  <div style={{ background: "rgba(255,255,255,0.05)", padding: "8px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>OBJECT STORAGE (S3)</div>
-                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#38bdf8", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>✓ fujinano-media</span>
-                    </div>
-                  </div>
+                  <button
+                    onClick={openNewArticleModal}
+                    style={{
+                      background: "rgba(16, 185, 129, 0.15)",
+                      color: "#34d399",
+                      border: "1px solid rgba(16, 185, 129, 0.3)",
+                      borderRadius: "6px",
+                      padding: "7px 12px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>Viết Bài SEO</span>
+                  </button>
 
-                  <div style={{ background: "rgba(255,255,255,0.05)", padding: "8px 14px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>AI GATEWAY</div>
-                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#fbbf24", display: "flex", alignItems: "center", gap: "6px" }}>
-                      <span>✓ Token Ready</span>
-                    </div>
-                  </div>
+                  <button
+                    onClick={() => setActiveTab("inquiries")}
+                    style={{
+                      background: "rgba(245, 158, 11, 0.15)",
+                      color: "#fbbf24",
+                      border: "1px solid rgba(245, 158, 11, 0.3)",
+                      borderRadius: "6px",
+                      padding: "7px 12px",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <PhoneCall size={14} />
+                    <span>Xem Báo Giá ({inquiries.length})</span>
+                  </button>
                 </div>
               </div>
 
-              {/* 4 Cards Thống Kê */}
+              {/* 4 Cards Thống Kê Gọn Gàng */}
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                  gap: "18px",
-                  marginBottom: "32px",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                  gap: "14px",
+                  marginBottom: "24px",
                 }}
               >
                 <div
+                  onClick={() => setActiveTab("inquiries")}
                   style={{
-                    background: "rgba(8, 22, 54, 0.8)",
-                    border: "1px solid rgba(59, 130, 246, 0.25)",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
+                    background: "rgba(6, 20, 52, 0.8)",
+                    border: "1px solid rgba(239, 68, 68, 0.25)",
+                    borderRadius: "10px",
+                    padding: "16px 18px",
+                    cursor: "pointer",
+                    transition: "transform 0.15s ease",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", color: "#94a3b8", fontWeight: 600 }}>Thùng Sơn Đang Bán</span>
-                    <Package size={20} color="#38bdf8" />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "12.5px", color: "#94a3b8", fontWeight: 600 }}>Yêu Cầu Báo Giá</span>
+                    <PhoneCall size={18} color="#f87171" />
                   </div>
-                  <div style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff" }}>
-                    {products.length}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#34d399", marginTop: "4px" }}>
-                    Tồn kho sẵn tại kho 45 Mậu Thân
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(8, 22, 54, 0.8)",
-                    border: "1px solid rgba(16, 185, 129, 0.25)",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", color: "#94a3b8", fontWeight: 600 }}>Bài Viết Chuẩn SEO</span>
-                    <FileText size={20} color="#34d399" />
-                  </div>
-                  <div style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff" }}>
-                    {articles.length}
-                  </div>
-                  <div style={{ fontSize: "12px", color: "#38bdf8", marginTop: "4px" }}>
-                    Tối ưu thẻ Title, Meta, Slug
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(8, 22, 54, 0.8)",
-                    border: "1px solid rgba(239, 68, 68, 0.3)",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", color: "#94a3b8", fontWeight: 600 }}>Yêu Cầu Báo Giá</span>
-                    <PhoneCall size={20} color="#f87171" />
-                  </div>
-                  <div style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff" }}>
+                  <div style={{ fontSize: "26px", fontWeight: 800, color: "#ffffff" }}>
                     {inquiries.length}{" "}
                     {pendingInquiriesCount > 0 && (
-                      <span style={{ fontSize: "14px", color: "#f87171", fontWeight: 700 }}>
+                      <span style={{ fontSize: "13px", color: "#f87171", fontWeight: 700 }}>
                         ({pendingInquiriesCount} mới)
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: "12px", color: "#f87171", marginTop: "4px" }}>
+                  <div style={{ fontSize: "11.5px", color: "#f87171", marginTop: "2px" }}>
                     Khách cần gọi lại tư vấn
                   </div>
                 </div>
 
                 <div
+                  onClick={() => setActiveTab("products")}
                   style={{
-                    background: "rgba(8, 22, 54, 0.8)",
-                    border: "1px solid rgba(245, 158, 11, 0.25)",
-                    borderRadius: "12px",
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
+                    background: "rgba(6, 20, 52, 0.8)",
+                    border: "1px solid rgba(59, 130, 246, 0.2)",
+                    borderRadius: "10px",
+                    padding: "16px 18px",
+                    cursor: "pointer",
+                    transition: "transform 0.15s ease",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", color: "#94a3b8", fontWeight: 600 }}>Hotline Hoạt Động</span>
-                    <Phone size={20} color="#fbbf24" />
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "12.5px", color: "#94a3b8", fontWeight: 600 }}>Thùng Sơn Đang Bán</span>
+                    <Package size={18} color="#38bdf8" />
                   </div>
-                  <div style={{ fontSize: "20px", fontWeight: 800, color: "#22c55e" }}>
+                  <div style={{ fontSize: "26px", fontWeight: 800, color: "#ffffff" }}>
+                    {products.length}
+                  </div>
+                  <div style={{ fontSize: "11.5px", color: "#34d399", marginTop: "2px" }}>
+                    Kho 45 Mậu Thân Cần Thơ
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab("articles")}
+                  style={{
+                    background: "rgba(6, 20, 52, 0.8)",
+                    border: "1px solid rgba(16, 185, 129, 0.2)",
+                    borderRadius: "10px",
+                    padding: "16px 18px",
+                    cursor: "pointer",
+                    transition: "transform 0.15s ease",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "12.5px", color: "#94a3b8", fontWeight: 600 }}>Bài Viết Chuẩn SEO</span>
+                    <FileText size={18} color="#34d399" />
+                  </div>
+                  <div style={{ fontSize: "26px", fontWeight: 800, color: "#ffffff" }}>
+                    {articles.length}
+                  </div>
+                  <div style={{ fontSize: "11.5px", color: "#38bdf8", marginTop: "2px" }}>
+                    Đã tối ưu thứ hạng Google
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(6, 20, 52, 0.8)",
+                    border: "1px solid rgba(245, 158, 11, 0.2)",
+                    borderRadius: "10px",
+                    padding: "16px 18px",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={{ fontSize: "12.5px", color: "#94a3b8", fontWeight: 600 }}>Hotline Tiếp Nhận</span>
+                    <Phone size={18} color="#fbbf24" />
+                  </div>
+                  <div style={{ fontSize: "18px", fontWeight: 800, color: "#22c55e", letterSpacing: "0.5px" }}>
                     {siteSettings.hotline}
                   </div>
-                  <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "4px" }}>
-                    Kỹ sư tiếp nhận cuộc gọi 24/7
+                  <div style={{ fontSize: "11.5px", color: "#94a3b8", marginTop: "2px" }}>
+                    Kỹ sư trực máy 24/7
                   </div>
                 </div>
               </div>
 
-              {/* Bảng Yêu Cầu Báo Giá Mới Nhất Trên Dashboard */}
+              {/* Bảng Yêu Cầu Báo Giá Gần Đây */}
               <div
                 style={{
-                  background: "rgba(8, 22, 54, 0.85)",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  background: "rgba(6, 20, 52, 0.85)",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
                   borderRadius: "12px",
-                  padding: "22px",
-                  marginBottom: "28px",
+                  padding: "18px 20px",
+                  marginBottom: "20px",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                  <h3 style={{ fontSize: "16px", fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
-                    <PhoneCall size={18} color="#38bdf8" />
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: 700, margin: 0, display: "flex", alignItems: "center", gap: "8px", color: "#ffffff" }}>
+                    <PhoneCall size={16} color="#38bdf8" />
                     <span>Khách Hàng Để Lại SĐT Báo Giá Gần Đây</span>
                   </h3>
                   <button
@@ -1583,7 +1676,7 @@ export default function Admin() {
                       border: "none",
                       color: "#38bdf8",
                       fontSize: "12.5px",
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
@@ -1598,9 +1691,8 @@ export default function Admin() {
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
                     <thead>
-                      <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)", color: "#94a3b8", textAlign: "left" }}>
-                        <th style={{ padding: "10px 12px" }}>Khách Hàng / Đơn Vị</th>
-                        <th style={{ padding: "10px 12px" }}>Số Điện Thoại</th>
+                      <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", color: "#94a3b8", textAlign: "left" }}>
+                        <th style={{ padding: "10px 12px" }}>Khách Hàng &amp; Liên Hệ</th>
                         <th style={{ padding: "10px 12px" }}>Sản Phẩm Quan Tâm</th>
                         <th style={{ padding: "10px 12px" }}>Thời Gian</th>
                         <th style={{ padding: "10px 12px" }}>Trạng Thái</th>
@@ -1612,48 +1704,50 @@ export default function Admin() {
                         <tr
                           key={item.id}
                           style={{
-                            borderBottom: "1px solid rgba(255,255,255,0.06)",
+                            borderBottom: "1px solid rgba(255,255,255,0.05)",
                             transition: "background 0.15s ease",
                           }}
                         >
-                          <td style={{ padding: "12px 14px", fontWeight: 600 }}>
-                            <div style={{ color: "#ffffff" }}>{item.name}</div>
-                            {item.email && (
-                              <div style={{ fontSize: "11px", color: "#64748b" }}>{item.email}</div>
-                            )}
+                          <td style={{ padding: "10px 12px" }}>
+                            <div style={{ color: "#ffffff", fontWeight: 700, fontSize: "13px" }}>{item.name}</div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "2px" }}>
+                              <a
+                                href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
+                                style={{
+                                  color: "#22c55e",
+                                  textDecoration: "none",
+                                  fontSize: "12px",
+                                  fontWeight: 600,
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "3px",
+                                }}
+                                title="Bấm để gọi ngay"
+                              >
+                                <Phone size={11} />
+                                <span>{item.phone}</span>
+                              </a>
+                              {item.email && (
+                                <span style={{ fontSize: "11px", color: "#64748b" }}>• {item.email}</span>
+                              )}
+                            </div>
                           </td>
-                          <td style={{ padding: "12px 14px", fontWeight: 700 }}>
-                            <a
-                              href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
-                              style={{
-                                color: "#22c55e",
-                                textDecoration: "none",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "5px",
-                              }}
-                              title="Bấm để gọi trực tiếp cho khách hàng"
-                            >
-                              <Phone size={12} />
-                              <span>{item.phone}</span>
-                            </a>
-                          </td>
-                          <td style={{ padding: "12px 14px", color: "#cbd5e1" }}>
-                            <div style={{ color: "#38bdf8", fontWeight: 600 }}>
+                          <td style={{ padding: "10px 12px", color: "#cbd5e1" }}>
+                            <div style={{ color: "#38bdf8", fontWeight: 600, fontSize: "12.5px" }}>
                               {item.product || item.topic || "Tư vấn sơn công nghiệp"}
                             </div>
                             {(item.quantity || item.area) && (
-                              <div style={{ fontSize: "11.5px", color: "#94a3b8" }}>
+                              <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "2px" }}>
                                 {item.quantity ? `${item.quantity} thùng` : ""}
                                 {item.quantity && item.area ? " • " : ""}
                                 {item.area ? `Diện tích: ${item.area}` : ""}
                               </div>
                             )}
                           </td>
-                          <td style={{ padding: "12px 14px", color: "#94a3b8", fontSize: "12px", whiteSpace: "nowrap" }}>
+                          <td style={{ padding: "10px 12px", color: "#94a3b8", fontSize: "12px", whiteSpace: "nowrap" }}>
                             {item.date}
                           </td>
-                          <td style={{ padding: "12px 14px" }}>
+                          <td style={{ padding: "10px 12px" }}>
                             <select
                               value={item.status || "pending"}
                               onChange={(e) => {
@@ -1664,17 +1758,17 @@ export default function Admin() {
                                   completed: "Đã chốt đơn",
                                   cancelled: "Hủy yêu cầu",
                                 };
-                                showToast(`✓ Đã đổi trạng thái sang "${statusMap[e.target.value]}": ${item.name}`);
+                                showToast(`✓ Đã đổi trạng thái: ${statusMap[e.target.value]}`);
                               }}
                               style={{
                                 background:
                                   item.status === "pending"
-                                    ? "rgba(239, 68, 68, 0.18)"
+                                    ? "rgba(239, 68, 68, 0.15)"
                                     : item.status === "contacted"
-                                    ? "rgba(245, 158, 11, 0.18)"
+                                    ? "rgba(245, 158, 11, 0.15)"
                                     : item.status === "completed"
-                                    ? "rgba(16, 185, 129, 0.18)"
-                                    : "rgba(148, 163, 184, 0.18)",
+                                    ? "rgba(16, 185, 129, 0.15)"
+                                    : "rgba(148, 163, 184, 0.15)",
                                 color:
                                   item.status === "pending"
                                     ? "#f87171"
@@ -1685,16 +1779,16 @@ export default function Admin() {
                                     : "#94a3b8",
                                 border:
                                   item.status === "pending"
-                                    ? "1px solid rgba(239, 68, 68, 0.35)"
+                                    ? "1px solid rgba(239, 68, 68, 0.3)"
                                     : item.status === "contacted"
-                                    ? "1px solid rgba(245, 158, 11, 0.35)"
+                                    ? "1px solid rgba(245, 158, 11, 0.3)"
                                     : item.status === "completed"
-                                    ? "1px solid rgba(16, 185, 129, 0.35)"
-                                    : "1px solid rgba(148, 163, 184, 0.35)",
-                                padding: "4px 8px",
+                                    ? "1px solid rgba(16, 185, 129, 0.3)"
+                                    : "1px solid rgba(148, 163, 184, 0.3)",
+                                padding: "3px 6px",
                                 borderRadius: "6px",
                                 fontSize: "11.5px",
-                                fontWeight: 700,
+                                fontWeight: 600,
                                 cursor: "pointer",
                                 outline: "none",
                               }}
@@ -1705,48 +1799,44 @@ export default function Admin() {
                               <option value="cancelled" style={{ background: "#061434", color: "#94a3b8" }}>Hủy</option>
                             </select>
                           </td>
-                          <td style={{ padding: "12px 14px", textAlign: "right" }}>
+                          <td style={{ padding: "10px 12px", textAlign: "right" }}>
                             <div style={{ display: "inline-flex", gap: "6px" }}>
                               <a
                                 href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
                                 style={{
-                                  background: "#16a34a",
-                                  color: "#ffffff",
-                                  padding: "5px 11px",
+                                  width: "28px",
+                                  height: "28px",
                                   borderRadius: "6px",
-                                  fontSize: "11.5px",
-                                  fontWeight: 700,
+                                  background: "rgba(34, 197, 94, 0.15)",
+                                  color: "#22c55e",
+                                  border: "1px solid rgba(34, 197, 94, 0.3)",
                                   display: "inline-flex",
                                   alignItems: "center",
-                                  gap: "4px",
+                                  justifyContent: "center",
                                   textDecoration: "none",
-                                  transition: "background 0.15s ease",
                                 }}
                                 title={`Gọi trực tiếp cho ${item.name} (${item.phone})`}
                               >
                                 <Phone size={12} />
-                                <span>Gọi Khách</span>
                               </a>
 
                               <button
                                 onClick={() => openInquiryModal(item)}
                                 style={{
-                                  background: "rgba(59, 130, 246, 0.15)",
-                                  color: "#38bdf8",
-                                  border: "1px solid rgba(59, 130, 246, 0.3)",
-                                  padding: "5px 8px",
+                                  width: "28px",
+                                  height: "28px",
                                   borderRadius: "6px",
-                                  fontSize: "11.5px",
-                                  fontWeight: 600,
-                                  cursor: "pointer",
+                                  background: "rgba(56, 189, 248, 0.15)",
+                                  color: "#38bdf8",
+                                  border: "1px solid rgba(56, 189, 248, 0.3)",
                                   display: "inline-flex",
                                   alignItems: "center",
-                                  gap: "4px",
+                                  justifyContent: "center",
+                                  cursor: "pointer",
                                 }}
                                 title="Xem chi tiết & ghi chú trao đổi"
                               >
                                 <FileText size={12} />
-                                <span>Ghi Chú</span>
                               </button>
                             </div>
                           </td>
@@ -1754,89 +1844,6 @@ export default function Admin() {
                       ))}
                     </tbody>
                   </table>
-                </div>
-              </div>
-
-              {/* Lối Tắt Nhanh */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "18px",
-                }}
-                className="grid-2"
-              >
-                <div
-                  style={{
-                    background: "rgba(8, 22, 54, 0.7)",
-                    borderRadius: "10px",
-                    padding: "18px 20px",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                  }}
-                >
-                  <h4 style={{ fontSize: "14.5px", fontWeight: 700, margin: "0 0 8px", color: "#38bdf8" }}>
-                    Viết Bài Kỹ Thuật Chuẩn SEO Mới
-                  </h4>
-                  <p style={{ fontSize: "12.5px", color: "#94a3b8", margin: "0 0 14px" }}>
-                    Thêm bài viết hướng dẫn thi công sơn Epoxy, chống thấm để tăng lưu lượng truy cập tìm kiếm tự nhiên từ Google.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setActiveTab("articles");
-                      openNewArticleModal();
-                    }}
-                    style={{
-                      background: "#2563eb",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "8px 14px",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <Plus size={14} />
-                    <span>Tạo Bài Viết SEO Ngay</span>
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(8, 22, 54, 0.7)",
-                    borderRadius: "10px",
-                    padding: "18px 20px",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                  }}
-                >
-                  <h4 style={{ fontSize: "14.5px", fontWeight: 700, margin: "0 0 8px", color: "#34d399" }}>
-                    Cập Nhật Giá Sỉ &amp; Chiết Khấu Thùng Sơn
-                  </h4>
-                  <p style={{ fontSize: "12.5px", color: "#94a3b8", margin: "0 0 14px" }}>
-                    Điều chỉnh bảng giá bán lẻ và giá sỉ cho 8 dòng sơn chủ lực, thay đổi lập tức hiển thị ra trang chủ.
-                  </p>
-                  <button
-                    onClick={() => setActiveTab("products")}
-                    style={{
-                      background: "#059669",
-                      color: "#fff",
-                      border: "none",
-                      borderRadius: "6px",
-                      padding: "8px 14px",
-                      fontSize: "12.5px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <Edit size={14} />
-                    <span>Chỉnh Sửa Bảng Giá</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -1858,33 +1865,29 @@ export default function Admin() {
                 }}
               >
                 <div>
-                  <h1 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 6px" }}>
-                    Quản Trị Bài Viết &amp; Tin Tức Chuẩn SEO
+                  <h1 style={{ fontSize: "22px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                    Bài Viết SEO ({articles.length})
                   </h1>
-                  <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                    Tích hợp bộ kiểm tra tiêu chuẩn Google: Meta Title, Meta Description, Từ Khóa Chính và SERP Preview.
-                  </p>
                 </div>
 
                 <button
                   onClick={openNewArticleModal}
                   style={{
-                    background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                    background: "#2563eb",
                     color: "#ffffff",
                     border: "none",
-                    borderRadius: "8px",
-                    padding: "10px 18px",
-                    fontSize: "13.5px",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
+                    fontSize: "13px",
                     fontWeight: 700,
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px",
-                    boxShadow: "0 4px 12px rgba(37, 99, 235, 0.4)",
+                    gap: "6px",
                   }}
                 >
-                  <Plus size={16} />
-                  <span>Thêm Bài Viết Mới</span>
+                  <Plus size={15} />
+                  <span>Viết Bài Mới</span>
                 </button>
               </div>
 
@@ -2092,20 +2095,37 @@ export default function Admin() {
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  marginBottom: "24px",
+                  alignItems: "center",
+                  marginBottom: "20px",
                   flexWrap: "wrap",
-                  gap: "14px",
+                  gap: "12px",
                 }}
               >
                 <div>
-                  <h1 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 6px" }}>
-                    Quản Lý Danh Mục Thùng Sơn &amp; Bảng Giá
+                  <h1 style={{ fontSize: "22px", fontWeight: 800, margin: 0, color: "#ffffff" }}>
+                    Sản Phẩm ({products.length})
                   </h1>
-                  <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                    Chỉnh sửa giá bán lẻ, giá gốc, tồn kho, quy cách lon/thùng/phuy và thông số kỹ thuật.
-                  </p>
                 </div>
+
+                <button
+                  onClick={openNewProductModal}
+                  style={{
+                    background: "#2563eb",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Plus size={15} />
+                  <span>Thêm Sản Phẩm</span>
+                </button>
               </div>
 
               {/* Lọc & Tìm Kiếm Sản Phẩm */}
@@ -2210,11 +2230,14 @@ export default function Admin() {
                       <th style={{ padding: "12px 14px" }}>Giá Gốc (VNĐ)</th>
                       <th style={{ padding: "12px 14px" }}>Chiết Khấu</th>
                       <th style={{ padding: "12px 14px" }}>Tồn Kho</th>
+                      <th style={{ padding: "12px 14px" }}>Ưu Tiên Slide</th>
                       <th style={{ padding: "12px 14px", textAlign: "right" }}>Thao Tác</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredProducts.map((prod) => (
+                    {[...filteredProducts]
+                      .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))
+                      .map((prod) => (
                       <tr
                         key={prod.id}
                         style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.06)" }}
@@ -2266,22 +2289,135 @@ export default function Admin() {
                         </td>
 
                         <td style={{ padding: "12px 14px" }}>
-                          <span
-                            style={{
-                              background: "rgba(220, 38, 38, 0.2)",
-                              color: "#f87171",
-                              padding: "2px 6px",
-                              borderRadius: "4px",
-                              fontSize: "11px",
-                              fontWeight: 700,
-                            }}
-                          >
-                            -{prod.discount}%
-                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const basePrice = prod.originalPrice && prod.originalPrice >= prod.price ? prod.originalPrice : prod.price;
+                                const nextDiscount = Math.max(0, (prod.discount || 0) - 5);
+                                const nextPrice = nextDiscount === 0 ? basePrice : Math.round(basePrice * (1 - nextDiscount / 100));
+                                updateProduct(prod.id, { discount: nextDiscount, originalPrice: basePrice, price: nextPrice });
+                              }}
+                              title="Giảm % khuyến mãi (-5%)"
+                              style={{
+                                width: "22px",
+                                height: "22px",
+                                borderRadius: "4px",
+                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                background: "rgba(255, 255, 255, 0.06)",
+                                color: "#cbd5e1",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                                lineHeight: 1,
+                              }}
+                            >
+                              -
+                            </button>
+                            <span
+                              style={{
+                                background: prod.discount > 0 ? "rgba(220, 38, 38, 0.22)" : "rgba(56, 189, 248, 0.12)",
+                                color: prod.discount > 0 ? "#f87171" : "#38bdf8",
+                                padding: "3px 7px",
+                                borderRadius: "4px",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                minWidth: "42px",
+                                textAlign: "center",
+                              }}
+                            >
+                              {prod.discount > 0 ? `-${prod.discount}%` : "0%"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const basePrice = prod.originalPrice && prod.originalPrice >= prod.price ? prod.originalPrice : prod.price;
+                                const nextDiscount = Math.min(90, (prod.discount || 0) + 5);
+                                const nextPrice = Math.round(basePrice * (1 - nextDiscount / 100));
+                                updateProduct(prod.id, { discount: nextDiscount, originalPrice: basePrice, price: nextPrice });
+                              }}
+                              title="Tăng % khuyến mãi (+5%)"
+                              style={{
+                                width: "22px",
+                                height: "22px",
+                                borderRadius: "4px",
+                                border: "1px solid rgba(220, 38, 38, 0.35)",
+                                background: "rgba(220, 38, 38, 0.14)",
+                                color: "#f87171",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                                lineHeight: 1,
+                              }}
+                            >
+                              +
+                            </button>
+                          </div>
                         </td>
 
                         <td style={{ padding: "12px 14px", fontWeight: 700, color: prod.stock > 20 ? "#34d399" : "#fbbf24" }}>
                           {prod.stock} thùng
+                        </td>
+
+                        <td style={{ padding: "12px 14px" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                            <button
+                              type="button"
+                              onClick={() => updateProduct(prod.id, { priority: Math.max(1, (prod.priority ?? 10) - 1) })}
+                              title="Tăng độ ưu tiên (số nhỏ hơn đứng trước)"
+                              style={{
+                                width: "22px",
+                                height: "22px",
+                                borderRadius: "4px",
+                                border: "1px solid rgba(56, 189, 248, 0.35)",
+                                background: "rgba(56, 189, 248, 0.12)",
+                                color: "#38bdf8",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                                lineHeight: 1,
+                              }}
+                            >
+                              -
+                            </button>
+                            <span style={{ minWidth: "24px", textAlign: "center", fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
+                              #{prod.priority ?? 10}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateProduct(prod.id, { priority: (prod.priority ?? 10) + 1 })}
+                              title="Giảm độ ưu tiên"
+                              style={{
+                                width: "22px",
+                                height: "22px",
+                                borderRadius: "4px",
+                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                background: "rgba(255, 255, 255, 0.06)",
+                                color: "#cbd5e1",
+                                cursor: "pointer",
+                                fontWeight: 800,
+                                lineHeight: 1,
+                              }}
+                            >
+                              +
+                            </button>
+                            <select
+                              value={prod.promoTag ?? (prod.flashSale ? "Bán Chạy" : "")}
+                              onChange={(e) => updateProduct(prod.id, { promoTag: e.target.value })}
+                              style={{
+                                marginLeft: "4px",
+                                padding: "3px 6px",
+                                borderRadius: "4px",
+                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                background: "#020e2a",
+                                color: "#fbbf24",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                              }}
+                            >
+                              <option value="">Thường</option>
+                              <option value="Bán Chạy">Bán Chạy</option>
+                              <option value="Đang Cần Bán">Đang Cần Bán</option>
+                              <option value="Ưu Tiên">Ưu Tiên</option>
+                            </select>
+                          </div>
                         </td>
 
                         <td style={{ padding: "12px 14px", textAlign: "right" }}>
@@ -2331,149 +2467,11 @@ export default function Admin() {
           )}
 
           {/* =================================================================== */}
-          {/* TAB 4: 📥 YÊU CẦU BÁO GIÁ (LEADS / INQUIRIES)                       */}
+          {/* TAB 2: 📥 YÊU CẦU BÁO GIÁ (LEADS / INQUIRIES) - TINH GỌN              */}
           {/* =================================================================== */}
           {activeTab === "inquiries" && (
             <div>
-              {/* Header */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  justifyContent: "space-between",
-                  flexWrap: "wrap",
-                  gap: "14px",
-                  marginBottom: "22px",
-                }}
-              >
-                <div>
-                  <h1
-                    style={{
-                      fontSize: "24px",
-                      fontWeight: 800,
-                      margin: "0 0 6px",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "10px",
-                    }}
-                  >
-                    <PhoneCall size={24} color="#38bdf8" />
-                    <span>Quản Lý Yêu Cầu Báo Giá &amp; Lead B2B</span>
-                  </h1>
-                  <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                    Tiếp nhận và xử lý lead từ các nút "Đặt Mua / Báo Giá Nhanh" trên website. Tự động đồng bộ với Neon Lakebase Postgres.
-                  </p>
-                </div>
-
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <button
-                    onClick={() => {
-                      if (adminToken) {
-                        fetchInquiriesFromDb(adminToken);
-                        showToast("✓ Đã đồng bộ dữ liệu mới nhất từ Neon Postgres!");
-                      }
-                    }}
-                    style={{
-                      background: "rgba(59, 130, 246, 0.15)",
-                      color: "#38bdf8",
-                      border: "1px solid rgba(59, 130, 246, 0.3)",
-                      borderRadius: "8px",
-                      padding: "8px 14px",
-                      fontSize: "12.5px",
-                      fontWeight: 600,
-                      cursor: "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <RefreshCw size={14} />
-                    <span>Đồng Bộ Neon DB</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 5 Thống Kê CRM Pipeline */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-                  gap: "12px",
-                  marginBottom: "20px",
-                }}
-              >
-                <div
-                  style={{
-                    background: "rgba(6, 20, 52, 0.8)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "10px",
-                    padding: "14px 16px",
-                  }}
-                >
-                  <div style={{ fontSize: "12px", color: "#94a3b8" }}>Tổng Lead Yêu Cầu</div>
-                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#ffffff", marginTop: "4px" }}>
-                    {inquiries.length}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(6, 20, 52, 0.8)",
-                    border: "1px solid rgba(239, 68, 68, 0.25)",
-                    borderRadius: "10px",
-                    padding: "14px 16px",
-                  }}
-                >
-                  <div style={{ fontSize: "12px", color: "#f87171" }}>Chờ Gọi Lại (Mới)</div>
-                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#f87171", marginTop: "4px" }}>
-                    {pendingInquiriesCount}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(6, 20, 52, 0.8)",
-                    border: "1px solid rgba(245, 158, 11, 0.25)",
-                    borderRadius: "10px",
-                    padding: "14px 16px",
-                  }}
-                >
-                  <div style={{ fontSize: "12px", color: "#fbbf24" }}>Đã Liên Hệ Tư Vấn</div>
-                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#fbbf24", marginTop: "4px" }}>
-                    {contactedInquiriesCount}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(6, 20, 52, 0.8)",
-                    border: "1px solid rgba(16, 185, 129, 0.25)",
-                    borderRadius: "10px",
-                    padding: "14px 16px",
-                  }}
-                >
-                  <div style={{ fontSize: "12px", color: "#34d399" }}>Đã Chốt Đơn</div>
-                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#34d399", marginTop: "4px" }}>
-                    {completedInquiriesCount}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: "rgba(6, 20, 52, 0.8)",
-                    border: "1px solid rgba(148, 163, 184, 0.2)",
-                    borderRadius: "10px",
-                    padding: "14px 16px",
-                  }}
-                >
-                  <div style={{ fontSize: "12px", color: "#94a3b8" }}>Hủy / Không Nhu Cầu</div>
-                  <div style={{ fontSize: "22px", fontWeight: 800, color: "#94a3b8", marginTop: "4px" }}>
-                    {cancelledInquiriesCount}
-                  </div>
-                </div>
-              </div>
-
-              {/* Toolbar: Tìm kiếm & Lọc Trạng Thái */}
+              {/* Header & Thanh Công Cụ */}
               <div
                 style={{
                   display: "flex",
@@ -2481,9 +2479,66 @@ export default function Admin() {
                   justifyContent: "space-between",
                   flexWrap: "wrap",
                   gap: "12px",
-                  marginBottom: "18px",
+                  marginBottom: "16px",
                 }}
               >
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <h1
+                    style={{
+                      fontSize: "20px",
+                      fontWeight: 800,
+                      margin: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      color: "#ffffff",
+                    }}
+                  >
+                    <PhoneCall size={20} color="#38bdf8" />
+                    <span>Yêu Cầu Báo Giá</span>
+                  </h1>
+                  <span
+                    style={{
+                      background: "rgba(56, 189, 248, 0.15)",
+                      color: "#38bdf8",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                    }}
+                  >
+                    {inquiries.length} leads
+                  </span>
+
+                  <button
+                    onClick={() => {
+                      if (adminToken) {
+                        fetchInquiriesFromDb(adminToken);
+                        showToast("✓ Đã đồng bộ dữ liệu mới nhất!");
+                      }
+                    }}
+                    title="Đồng bộ từ cơ sở dữ liệu Neon"
+                    style={{
+                      background: "rgba(255, 255, 255, 0.06)",
+                      color: "#94a3b8",
+                      border: "1px solid rgba(255, 255, 255, 0.1)",
+                      borderRadius: "6px",
+                      padding: "5px 10px",
+                      fontSize: "12px",
+                      fontWeight: 500,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <RefreshCw size={12} />
+                    <span>Làm mới</span>
+                  </button>
+                </div>
+
+                {/* Ô tìm kiếm nhanh */}
                 <div
                   style={{
                     display: "flex",
@@ -2493,13 +2548,13 @@ export default function Admin() {
                     borderRadius: "8px",
                     padding: "6px 12px",
                     width: "100%",
-                    maxWidth: "340px",
+                    maxWidth: "280px",
                   }}
                 >
-                  <Search size={15} color="#64748b" style={{ flexShrink: 0 }} />
+                  <Search size={14} color="#64748b" style={{ flexShrink: 0 }} />
                   <input
                     type="text"
-                    placeholder="Tìm theo tên, SĐT, sản phẩm..."
+                    placeholder="Tìm theo tên, SĐT, nhu cầu..."
                     value={inquirySearch}
                     onChange={(e) => setInquirySearch(e.target.value)}
                     style={{
@@ -2507,8 +2562,8 @@ export default function Admin() {
                       border: "none",
                       outline: "none",
                       color: "#fff",
-                      padding: "4px 8px",
-                      fontSize: "13px",
+                      padding: "2px 8px",
+                      fontSize: "12.5px",
                       width: "100%",
                     }}
                   />
@@ -2527,41 +2582,60 @@ export default function Admin() {
                     </button>
                   )}
                 </div>
+              </div>
 
-                {/* Filter Pills */}
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                  {[
-                    { id: "all", label: `Tất Cả (${inquiries.length})` },
-                    { id: "pending", label: `Chờ Gọi (${pendingInquiriesCount})` },
-                    { id: "contacted", label: `Đã Tư Vấn (${contactedInquiriesCount})` },
-                    { id: "completed", label: `Đã Chốt (${completedInquiriesCount})` },
-                    { id: "cancelled", label: `Đã Hủy (${cancelledInquiriesCount})` },
-                  ].map((tab) => (
+              {/* Bộ Lọc Pipeline Gọn Gàng - Số Liệu Tích Hợp Trực Tiếp */}
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "16px" }}>
+                {[
+                  { id: "all", label: "Tất Cả", count: inquiries.length, color: "#38bdf8" },
+                  { id: "pending", label: "Chờ Gọi Lại", count: pendingInquiriesCount, color: "#f87171" },
+                  { id: "contacted", label: "Đã Tư Vấn", count: contactedInquiriesCount, color: "#fbbf24" },
+                  { id: "completed", label: "Đã Chốt Đơn", count: completedInquiriesCount, color: "#34d399" },
+                  { id: "cancelled", label: "Đã Hủy", count: cancelledInquiriesCount, color: "#94a3b8" },
+                ].map((tab) => {
+                  const isSelected = inquiryFilterStatus === tab.id;
+                  return (
                     <button
                       key={tab.id}
                       onClick={() => setInquiryFilterStatus(tab.id)}
                       style={{
-                        padding: "6px 12px",
-                        borderRadius: "6px",
-                        fontSize: "12px",
-                        fontWeight: 600,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        padding: "6px 13px",
+                        borderRadius: "7px",
+                        fontSize: "12.5px",
+                        fontWeight: isSelected ? 700 : 500,
                         cursor: "pointer",
-                        border: "none",
-                        background:
-                          inquiryFilterStatus === tab.id
-                            ? "#2563eb"
-                            : "rgba(255, 255, 255, 0.08)",
-                        color: inquiryFilterStatus === tab.id ? "#ffffff" : "#94a3b8",
+                        border: isSelected
+                          ? "1px solid rgba(56, 189, 248, 0.45)"
+                          : "1px solid rgba(255, 255, 255, 0.08)",
+                        background: isSelected
+                          ? "rgba(37, 99, 235, 0.28)"
+                          : "rgba(6, 20, 52, 0.6)",
+                        color: isSelected ? "#ffffff" : "#94a3b8",
                         transition: "all 0.15s ease",
                       }}
                     >
-                      {tab.label}
+                      <span>{tab.label}</span>
+                      <span
+                        style={{
+                          background: isSelected ? tab.color : "rgba(255,255,255,0.08)",
+                          color: isSelected ? "#000c28" : "#cbd5e1",
+                          fontSize: "11px",
+                          fontWeight: 800,
+                          padding: "1px 6px",
+                          borderRadius: "10px",
+                        }}
+                      >
+                        {tab.count}
+                      </span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
 
-              {/* Bảng Danh Sách Leads */}
+              {/* Bảng Danh Sách Leads Tinh Gọn */}
               <div
                 style={{
                   background: "rgba(6, 20, 52, 0.85)",
@@ -2581,19 +2655,18 @@ export default function Admin() {
                           textAlign: "left",
                         }}
                       >
-                        <th style={{ padding: "12px 14px" }}>Họ Tên / Đơn Vị</th>
-                        <th style={{ padding: "12px 14px" }}>Số Điện Thoại</th>
-                        <th style={{ padding: "12px 14px" }}>Sản Phẩm &amp; Quy Cách</th>
-                        <th style={{ padding: "12px 14px" }}>Ghi Chú Báo Giá</th>
-                        <th style={{ padding: "12px 14px" }}>Thời Gian</th>
-                        <th style={{ padding: "12px 14px" }}>Trạng Thái</th>
-                        <th style={{ padding: "12px 14px", textAlign: "right" }}>Thao Tác</th>
+                        <th style={{ padding: "11px 14px" }}>Khách Hàng &amp; Liên Hệ</th>
+                        <th style={{ padding: "11px 14px" }}>Nhu Cầu Báo Giá</th>
+                        <th style={{ padding: "11px 14px" }}>Ghi Chú Trao Đổi</th>
+                        <th style={{ padding: "11px 14px" }}>Thời Gian</th>
+                        <th style={{ padding: "11px 14px" }}>Trạng Thái</th>
+                        <th style={{ padding: "11px 14px", textAlign: "right" }}>Thao Tác</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredInquiries.length === 0 ? (
                         <tr>
-                          <td colSpan={7} style={{ padding: "36px", textAlign: "center", color: "#94a3b8" }}>
+                          <td colSpan={6} style={{ padding: "36px", textAlign: "center", color: "#94a3b8" }}>
                             Không tìm thấy yêu cầu báo giá nào phù hợp với bộ lọc hiện tại.
                           </td>
                         </tr>
@@ -2606,71 +2679,75 @@ export default function Admin() {
                               transition: "background 0.15s ease",
                             }}
                           >
-                            <td style={{ padding: "12px 14px", fontWeight: 700 }}>
-                              <div style={{ color: "#ffffff" }}>{item.name}</div>
-                              {item.email && (
-                                <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 400 }}>
-                                  {item.email}
-                                </div>
-                              )}
+                            {/* Khách hàng & SĐT */}
+                            <td style={{ padding: "11px 14px" }}>
+                              <div style={{ color: "#ffffff", fontWeight: 700, fontSize: "13px" }}>
+                                {item.name}
+                              </div>
+                              <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "3px" }}>
+                                <a
+                                  href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
+                                  style={{
+                                    color: "#22c55e",
+                                    fontWeight: 700,
+                                    textDecoration: "none",
+                                    fontSize: "12.5px",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                  }}
+                                  title="Bấm để gọi ngay"
+                                >
+                                  <Phone size={12} />
+                                  <span>{item.phone}</span>
+                                </a>
+                                {item.email && (
+                                  <span style={{ fontSize: "11px", color: "#64748b" }}>
+                                    • {item.email}
+                                  </span>
+                                )}
+                              </div>
                             </td>
 
-                            <td style={{ padding: "12px 14px" }}>
-                              <a
-                                href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
-                                style={{
-                                  color: "#22c55e",
-                                  fontWeight: 800,
-                                  textDecoration: "none",
-                                  fontSize: "13.5px",
-                                  display: "inline-flex",
-                                  alignItems: "center",
-                                  gap: "5px",
-                                }}
-                                title="Bấm để gọi trực tiếp cho khách hàng"
-                              >
-                                <Phone size={13} />
-                                <span>{item.phone}</span>
-                              </a>
-                            </td>
-
-                            <td style={{ padding: "12px 14px" }}>
-                              <div style={{ fontWeight: 600, color: "#38bdf8" }}>
+                            {/* Sản phẩm & Quy cách */}
+                            <td style={{ padding: "11px 14px" }}>
+                              <div style={{ fontWeight: 600, color: "#38bdf8", fontSize: "13px" }}>
                                 {item.product || item.topic || "Tư vấn sơn công nghiệp"}
                               </div>
                               {(item.quantity || item.area) && (
-                                <div style={{ fontSize: "11.5px", color: "#94a3b8" }}>
+                                <div style={{ fontSize: "11.5px", color: "#94a3b8", marginTop: "2px" }}>
                                   {item.quantity ? `SL: ${item.quantity} thùng` : ""}{" "}
                                   {item.area ? `• Diện tích: ${item.area}` : ""}
                                 </div>
                               )}
                             </td>
 
-                            <td
-                              style={{
-                                padding: "12px 14px",
-                                color: "#cbd5e1",
-                                maxWidth: "220px",
-                                fontSize: "12px",
-                              }}
-                            >
+                            {/* Ghi chú */}
+                            <td style={{ padding: "11px 14px", maxWidth: "230px" }}>
                               <div
+                                onClick={() => openInquiryModal(item)}
+                                title="Bấm để xem/sửa chi tiết ghi chú"
                                 style={{
+                                  fontSize: "12px",
+                                  color: item.notes ? "#cbd5e1" : "#64748b",
+                                  fontStyle: item.notes ? "normal" : "italic",
                                   whiteSpace: "nowrap",
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
+                                  cursor: "pointer",
                                 }}
-                                title={item.notes || "Khách yêu cầu gọi lại báo giá chiết khấu"}
                               >
-                                {item.notes || "Chưa có ghi chú trao đổi"}
+                                {item.notes || "+ Thêm ghi chú..."}
                               </div>
                             </td>
 
-                            <td style={{ padding: "12px 14px", color: "#94a3b8", fontSize: "12px", whiteSpace: "nowrap" }}>
+                            {/* Thời gian */}
+                            <td style={{ padding: "11px 14px", color: "#94a3b8", fontSize: "12px", whiteSpace: "nowrap" }}>
                               {item.date}
                             </td>
 
-                            <td style={{ padding: "12px 14px" }}>
+                            {/* Trạng thái */}
+                            <td style={{ padding: "11px 14px" }}>
                               <select
                                 value={item.status || "pending"}
                                 onChange={(e) => {
@@ -2686,12 +2763,12 @@ export default function Admin() {
                                 style={{
                                   background:
                                     item.status === "pending"
-                                      ? "rgba(239, 68, 68, 0.18)"
+                                      ? "rgba(239, 68, 68, 0.15)"
                                       : item.status === "contacted"
-                                      ? "rgba(245, 158, 11, 0.18)"
+                                      ? "rgba(245, 158, 11, 0.15)"
                                       : item.status === "completed"
-                                      ? "rgba(16, 185, 129, 0.18)"
-                                      : "rgba(148, 163, 184, 0.18)",
+                                      ? "rgba(16, 185, 129, 0.15)"
+                                      : "rgba(148, 163, 184, 0.15)",
                                   color:
                                     item.status === "pending"
                                       ? "#f87171"
@@ -2702,16 +2779,16 @@ export default function Admin() {
                                       : "#94a3b8",
                                   border:
                                     item.status === "pending"
-                                      ? "1px solid rgba(239, 68, 68, 0.35)"
+                                      ? "1px solid rgba(239, 68, 68, 0.3)"
                                       : item.status === "contacted"
-                                      ? "1px solid rgba(245, 158, 11, 0.35)"
+                                      ? "1px solid rgba(245, 158, 11, 0.3)"
                                       : item.status === "completed"
-                                      ? "1px solid rgba(16, 185, 129, 0.35)"
-                                      : "1px solid rgba(148, 163, 184, 0.35)",
+                                      ? "1px solid rgba(16, 185, 129, 0.3)"
+                                      : "1px solid rgba(148, 163, 184, 0.3)",
                                   padding: "4px 8px",
                                   borderRadius: "6px",
-                                  fontSize: "11.5px",
-                                  fontWeight: 700,
+                                  fontSize: "12px",
+                                  fontWeight: 600,
                                   cursor: "pointer",
                                   outline: "none",
                                 }}
@@ -2723,48 +2800,45 @@ export default function Admin() {
                               </select>
                             </td>
 
-                            <td style={{ padding: "12px 14px", textAlign: "right" }}>
+                            {/* Thao tác icon nhỏ gọn */}
+                            <td style={{ padding: "11px 14px", textAlign: "right" }}>
                               <div style={{ display: "inline-flex", gap: "6px" }}>
                                 <a
                                   href={`tel:${(item.phone || "").replace(/[^0-9+]/g, "")}`}
                                   style={{
-                                    background: "#16a34a",
-                                    color: "#ffffff",
-                                    padding: "5px 10px",
+                                    width: "30px",
+                                    height: "30px",
                                     borderRadius: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 700,
+                                    background: "rgba(34, 197, 94, 0.15)",
+                                    color: "#22c55e",
+                                    border: "1px solid rgba(34, 197, 94, 0.3)",
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: "4px",
+                                    justifyContent: "center",
                                     textDecoration: "none",
-                                    transition: "background 0.15s ease",
                                   }}
-                                  title={`Gọi điện trực tiếp cho ${item.name}`}
+                                  title={`Gọi ngay cho ${item.name} (${item.phone})`}
                                 >
                                   <Phone size={13} />
-                                  <span>Gọi Khách</span>
                                 </a>
 
                                 <button
                                   onClick={() => openInquiryModal(item)}
                                   style={{
-                                    background: "rgba(59, 130, 246, 0.15)",
-                                    color: "#38bdf8",
-                                    border: "1px solid rgba(59, 130, 246, 0.3)",
-                                    padding: "5px 8px",
+                                    width: "30px",
+                                    height: "30px",
                                     borderRadius: "6px",
-                                    fontSize: "12px",
-                                    fontWeight: 600,
-                                    cursor: "pointer",
+                                    background: "rgba(56, 189, 248, 0.15)",
+                                    color: "#38bdf8",
+                                    border: "1px solid rgba(56, 189, 248, 0.3)",
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: "4px",
+                                    justifyContent: "center",
+                                    cursor: "pointer",
                                   }}
-                                  title="Xem chi tiết & ghi chú trao đổi"
+                                  title="Xem &amp; cập nhật ghi chú"
                                 >
                                   <FileText size={13} />
-                                  <span>Ghi Chú</span>
                                 </button>
 
                                 <button
@@ -2775,11 +2849,15 @@ export default function Admin() {
                                     }
                                   }}
                                   style={{
-                                    background: "rgba(239, 68, 68, 0.15)",
-                                    color: "#f87171",
-                                    border: "none",
-                                    padding: "5px 8px",
+                                    width: "30px",
+                                    height: "30px",
                                     borderRadius: "6px",
+                                    background: "rgba(239, 68, 68, 0.12)",
+                                    color: "#f87171",
+                                    border: "1px solid rgba(239, 68, 68, 0.25)",
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
                                     cursor: "pointer",
                                   }}
                                   title="Xóa yêu cầu"
@@ -2799,18 +2877,455 @@ export default function Admin() {
           )}
 
           {/* =================================================================== */}
-          {/* TAB 5: ⚙️ THÔNG TIN DOANH NGHIỆP & LIÊN HỆ                          */}
+          {/* TAB 5: ⚙️ CÀI ĐẶT HỆ THỐNG (WEBSITE, CHÍNH SÁCH & BẢO MẬT)           */}
           {/* =================================================================== */}
           {activeTab === "settings" && (
-            <div style={{ maxWidth: "800px" }}>
-              <div style={{ marginBottom: "24px" }}>
-                <h1 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 6px" }}>
-                  Chỉnh Sửa Thông Tin Doanh Nghiệp &amp; Liên Hệ
+            <div>
+              {/* Header Tab & Sub-tabs Switcher */}
+              <div style={{ marginBottom: "20px" }}>
+                <h1 style={{ fontSize: "20px", fontWeight: 800, margin: "0 0 16px 0", color: "#ffffff" }}>
+                  Cài Đặt Hệ Thống
                 </h1>
-                <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                  Thông tin này xuất hiện trên toàn bộ Header, Footer, Trang Liên Hệ và Báo Giá.
-                </p>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "8px",
+                    borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                    paddingBottom: "12px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {[
+                    { id: "general", label: "Thông Tin Website & Hotline", icon: Settings },
+                    { id: "panel", label: "Ảnh Panel & Cloudinary", icon: ImageIcon },
+                    { id: "policies", label: "Chính Sách & Bảo Hành", icon: ShieldCheck },
+                    { id: "security", label: "Tài Khoản & Bảo Mật", icon: ShieldAlert },
+                  ].map((sub) => {
+                    const SubIcon = sub.icon;
+                    const isSubActive = settingsSubTab === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setSettingsSubTab(sub.id)}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "7px",
+                          padding: "7px 14px",
+                          borderRadius: "7px",
+                          fontSize: "12.5px",
+                          fontWeight: isSubActive ? 700 : 500,
+                          cursor: "pointer",
+                          border: isSubActive
+                            ? "1px solid rgba(56, 189, 248, 0.45)"
+                            : "1px solid rgba(255, 255, 255, 0.08)",
+                          background: isSubActive
+                            ? "rgba(37, 99, 235, 0.28)"
+                            : "rgba(6, 20, 52, 0.6)",
+                          color: isSubActive ? "#ffffff" : "#94a3b8",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        <SubIcon size={14} color={isSubActive ? "#38bdf8" : "#94a3b8"} />
+                        <span>{sub.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {/* Sub-tab 1.5: Ảnh Panel Trang Chủ & Cloudinary */}
+              {settingsSubTab === "panel" && (
+                <div style={{ maxWidth: "920px", display: "flex", flexDirection: "column", gap: "20px" }}>
+                  {/* Card 1: Preview & Upload Ảnh Panel */}
+                  <div
+                    style={{
+                      background: "rgba(8, 22, 54, 0.85)",
+                      borderRadius: "12px",
+                      padding: "24px",
+                      border: "1px solid rgba(56, 189, 248, 0.25)",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
+                      <div>
+                        <h3 style={{ fontSize: "16px", fontWeight: 800, color: "#ffffff", margin: 0 }}>
+                          Ảnh Pano Đầy Màn Hình (Section 1 Ngay Dưới Menu)
+                        </h3>
+                        <p style={{ fontSize: "12.5px", color: "#94a3b8", margin: "4px 0 0" }}>
+                          Hỗ trợ 2 ảnh riêng biệt: 1 ảnh ngang (PC ≥ 768px) và 1 ảnh dọc (Mobile &lt; 768px).
+                        </p>
+                      </div>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          padding: "4px 10px",
+                          borderRadius: "20px",
+                          background: "rgba(34, 197, 94, 0.15)",
+                          border: "1px solid rgba(34, 197, 94, 0.35)",
+                          color: "#34d399",
+                          fontSize: "11.5px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        <CheckCircle size={13} /> Cloudinary Active
+                      </span>
+                    </div>
+
+                    {/* Preview 2 khung: PC Ngang & Mobile Dọc */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1.6fr 0.75fr", gap: "16px", marginBottom: "18px" }} className="grid-2">
+                      {/* PC Ngang */}
+                      <div style={{ background: "rgba(2, 10, 28, 0.65)", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: "10px", padding: "14px" }}>
+                        <div style={{ fontSize: "12px", fontWeight: 700, color: "#38bdf8", marginBottom: "8px" }}>
+                          1. Ảnh Pano Ngang — PC (16:9 / 1920×1080)
+                        </div>
+                        <div style={{ width: "100%", height: "210px", borderRadius: "8px", overflow: "hidden", background: "#020b22", marginBottom: "12px" }}>
+                          <img
+                            src={siteForm.heroPanelImage || "/images/slider/epoxy_floor.png"}
+                            alt="PC Pano Preview"
+                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                          />
+                        </div>
+                        <label
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "7px",
+                            background: panelUploadingTarget === "heroPanelImage" ? "#334155" : "linear-gradient(135deg, #2563eb 0%, #0284c7 100%)",
+                            color: "#ffffff",
+                            padding: "9px 14px",
+                            borderRadius: "7px",
+                            fontSize: "12.5px",
+                            fontWeight: 700,
+                            cursor: panelUploadingTarget ? "wait" : "pointer",
+                          }}
+                        >
+                          <UploadCloud size={15} />
+                          <span>{panelUploadingTarget === "heroPanelImage" ? "Đang tải..." : "Upload Ảnh Ngang (PC)"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={Boolean(panelUploadingTarget)}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadPanelToCloudinary(file, "heroPanelImage");
+                              e.target.value = "";
+                            }}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                      </div>
+
+                      {/* Mobile Dọc */}
+                      <div style={{ background: "rgba(2, 10, 28, 0.65)", border: "1px solid rgba(255, 255, 255, 0.12)", borderRadius: "10px", padding: "14px", display: "flex", flexDirection: "column" }}>
+                        <div style={{ fontSize: "12px", fontWeight: 700, color: "#34d399", marginBottom: "8px" }}>
+                          2. Ảnh Pano Dọc — Mobile (9:16)
+                        </div>
+                        <div style={{ width: "120px", height: "210px", margin: "0 auto 12px", borderRadius: "8px", overflow: "hidden", background: "#020b22", border: "1px solid rgba(255,255,255,0.12)" }}>
+                          <img
+                            src={siteForm.heroPanelMobileImage || siteForm.heroPanelImage || "/images/slider/epoxy_floor.png"}
+                            alt="Mobile Pano Preview"
+                            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                          />
+                        </div>
+                        <label
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "7px",
+                            background: panelUploadingTarget === "heroPanelMobileImage" ? "#334155" : "rgba(16, 185, 129, 0.2)",
+                            color: "#34d399",
+                            border: "1px solid rgba(16, 185, 129, 0.4)",
+                            padding: "9px 14px",
+                            borderRadius: "7px",
+                            fontSize: "12.5px",
+                            fontWeight: 700,
+                            cursor: panelUploadingTarget ? "wait" : "pointer",
+                          }}
+                        >
+                          <UploadCloud size={15} />
+                          <span>{panelUploadingTarget === "heroPanelMobileImage" ? "Đang tải..." : "Upload Ảnh Dọc (Mobile)"}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            disabled={Boolean(panelUploadingTarget)}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleUploadPanelToCloudinary(file, "heroPanelMobileImage");
+                              e.target.value = "";
+                            }}
+                            style={{ display: "none" }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "8px" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = {
+                            ...siteForm,
+                            heroPanelImage: "/images/slider/epoxy_floor.png",
+                            heroPanelMobileImage: "/images/slider/epoxy_floor.png",
+                          };
+                          setSiteForm(next);
+                          updateSiteSettings(next);
+                          showToast("✓ Đã khôi phục ảnh Pano mặc định");
+                        }}
+                        style={{
+                          background: "rgba(255, 255, 255, 0.06)",
+                          color: "#cbd5e1",
+                          border: "1px solid rgba(255, 255, 255, 0.14)",
+                          borderRadius: "8px",
+                          padding: "8px 14px",
+                          fontSize: "12.5px",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Khôi phục mặc định
+                      </button>
+                    </div>
+
+                    {panelUploadError && (
+                      <div
+                        style={{
+                          background: "rgba(220, 38, 38, 0.15)",
+                          border: "1px solid rgba(220, 38, 38, 0.4)",
+                          color: "#fca5a5",
+                          padding: "10px 14px",
+                          borderRadius: "8px",
+                          fontSize: "13px",
+                          marginBottom: "14px",
+                        }}
+                      >
+                        {panelUploadError}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Card 2: Cấu hình Cloudinary chuẩn & Đường dẫn */}
+                  <form
+                    onSubmit={handleSaveSiteSettings}
+                    style={{
+                      background: "rgba(8, 22, 54, 0.85)",
+                      borderRadius: "12px",
+                      padding: "24px",
+                      border: "1px solid rgba(255, 255, 255, 0.1)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "16px",
+                    }}
+                  >
+                    <h4 style={{ fontSize: "15px", fontWeight: 800, color: "#38bdf8", margin: 0 }}>
+                      Cấu Hình Cloudinary Chuẩn (Signed Upload) &amp; Thông Số Panel
+                    </h4>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }} className="grid-2">
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          Cloud Name
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.cloudinaryCloudName ?? "fujinano"}
+                          onChange={(e) => setSiteForm({ ...siteForm, cloudinaryCloudName: e.target.value })}
+                          placeholder="fujinano"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          Cloudinary API Key
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.cloudinaryApiKey ?? "818646938471346"}
+                          onChange={(e) => setSiteForm({ ...siteForm, cloudinaryApiKey: e.target.value })}
+                          placeholder="818646938471346"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          API Secret (Chỉ dùng để ký trên Server, không lưu công khai)
+                        </label>
+                        <input
+                          type="password"
+                          value={cloudinaryApiSecret}
+                          onChange={(e) => setCloudinaryApiSecret(e.target.value)}
+                          placeholder="Nhập API Secret hoặc đặt CLOUDINARY_API_SECRET ở .env.local"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          Thư mục Cloudinary (Folder)
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.cloudinaryFolder ?? "fujinano/panels"}
+                          onChange={(e) => setSiteForm({ ...siteForm, cloudinaryFolder: e.target.value })}
+                          placeholder="fujinano/panels"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }} className="grid-2">
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          URL Ảnh Pano Ngang — PC
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.heroPanelImage ?? ""}
+                          onChange={(e) => setSiteForm({ ...siteForm, heroPanelImage: e.target.value })}
+                          placeholder="https://res.cloudinary.com/fujinano/image/upload/..."
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          URL Ảnh Pano Dọc — Mobile Responsive
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.heroPanelMobileImage ?? ""}
+                          onChange={(e) => setSiteForm({ ...siteForm, heroPanelMobileImage: e.target.value })}
+                          placeholder="https://res.cloudinary.com/fujinano/image/upload/..."
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }} className="grid-2">
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          Link Khi Nhấn Vào Panel (Tùy chọn)
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.heroPanelLink ?? "/#products"}
+                          onChange={(e) => setSiteForm({ ...siteForm, heroPanelLink: e.target.value })}
+                          placeholder="/#products"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                          Mô tả SEO (Alt Text)
+                        </label>
+                        <input
+                          type="text"
+                          value={siteForm.heroPanelAlt ?? ""}
+                          onChange={(e) => setSiteForm({ ...siteForm, heroPanelAlt: e.target.value })}
+                          placeholder="Sơn Công Nghiệp FUJINANO"
+                          style={{
+                            width: "100%",
+                            padding: "10px 14px",
+                            borderRadius: "6px",
+                            border: "1px solid rgba(255, 255, 255, 0.15)",
+                            background: "rgba(2, 14, 42, 0.8)",
+                            color: "#fff",
+                            fontSize: "13.5px",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <button
+                        type="submit"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "8px",
+                          background: "#dc2626",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "8px",
+                          padding: "10px 22px",
+                          fontSize: "13.5px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Save size={16} />
+                        <span>Lưu Cấu Hình Panel</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Sub-tab 1: Thông tin website */}
+              {settingsSubTab === "general" && (
+                <div style={{ maxWidth: "800px" }}>
 
               <form
                 onSubmit={handleSaveSiteSettings}
@@ -3021,42 +3536,82 @@ export default function Admin() {
                 <button
                   type="submit"
                   style={{
-                    background: "linear-gradient(135deg, #2563eb, #1d4ed8)",
+                    background: "#2563eb",
                     color: "#ffffff",
                     border: "none",
-                    borderRadius: "8px",
-                    padding: "12px 24px",
+                    borderRadius: "6px",
+                    padding: "10px 20px",
                     fontWeight: 700,
-                    fontSize: "14px",
+                    fontSize: "13.5px",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: "8px",
-                    marginTop: "10px",
-                    boxShadow: "0 4px 14px rgba(37, 99, 235, 0.4)",
+                    marginTop: "6px",
                   }}
                 >
-                  <Save size={16} />
-                  <span>Lưu Toàn Bộ Thông Tin Doanh Nghiệp</span>
+                  <Save size={15} />
+                  <span>Lưu Cài Đặt Website</span>
                 </button>
               </form>
+
+              {/* Danger Zone: Khôi phục gốc */}
+              <div
+                style={{
+                  marginTop: "20px",
+                  padding: "14px 18px",
+                  background: "rgba(239, 68, 68, 0.05)",
+                  border: "1px solid rgba(239, 68, 68, 0.18)",
+                  borderRadius: "10px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "12px",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "13px", fontWeight: 700, color: "#f87171" }}>
+                    Khôi Phục Dữ Liệu Gốc Ban Đầu
+                  </div>
+                  <div style={{ fontSize: "11.5px", color: "#94a3b8" }}>
+                    Đặt lại toàn bộ danh mục sản phẩm, bài viết và chính sách về mặc định ban đầu.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm("Bạn có chắc chắn muốn khôi phục toàn bộ dữ liệu về mặc định ban đầu?")) {
+                      resetToDefaults();
+                      showToast("✓ Đã khôi phục dữ liệu về mặc định!");
+                      window.location.reload();
+                    }
+                  }}
+                  style={{
+                    background: "rgba(239, 68, 68, 0.15)",
+                    color: "#f87171",
+                    border: "1px solid rgba(239, 68, 68, 0.3)",
+                    borderRadius: "6px",
+                    padding: "6px 12px",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "5px",
+                  }}
+                >
+                  <RotateCcw size={12} />
+                  <span>Khôi Phục Gốc</span>
+                </button>
+              </div>
             </div>
           )}
 
-          {/* =================================================================== */}
-          {/* TAB 6: 📜 CHÍNH SÁCH & BẢO HÀNH                                     */}
-          {/* =================================================================== */}
-          {activeTab === "policies" && (
-            <div style={{ maxWidth: "880px" }}>
-              <div style={{ marginBottom: "24px" }}>
-                <h1 style={{ fontSize: "24px", fontWeight: 800, margin: "0 0 6px" }}>
-                  Chỉnh Sửa Chính Sách, Bảo Hành &amp; Đổi Trả
-                </h1>
-                <p style={{ fontSize: "13.5px", color: "#94a3b8", margin: 0 }}>
-                  Nội dung cam kết hiển thị trên trang chủ và trang chi tiết thùng sơn.
-                </p>
-              </div>
+              {/* Sub-tab 2: Chính sách & Bảo hành */}
+              {settingsSubTab === "policies" && (
+                <div style={{ maxWidth: "880px" }}>
 
               <form
                 onSubmit={handleSavePolicies}
@@ -3256,14 +3811,12 @@ export default function Admin() {
                   <span>Lưu Cập Nhật Chính Sách &amp; Bảo Hành</span>
                 </button>
               </form>
-            </div>
-          )}
+                </div>
+              )}
 
-          {/* =============================================================== */}
-          {/* TAB 7: AN NINH & NHẬT KÝ KIỂM TOÁN (SECURITY SHIELD & AUDIT LOGS) */}
-          {/* =============================================================== */}
-          {activeTab === "security" && (
-            <div style={{ maxWidth: "1150px" }}>
+              {/* Sub-tab 3: Tài khoản & Bảo mật */}
+              {settingsSubTab === "security" && (
+                <div style={{ maxWidth: "1150px" }}>
               {/* Header Tab */}
               <div
                 style={{
@@ -3280,18 +3833,16 @@ export default function Admin() {
                     style={{
                       fontSize: "22px",
                       fontWeight: 800,
-                      margin: "0 0 6px",
+                      margin: 0,
                       display: "flex",
                       alignItems: "center",
-                      gap: "10px",
+                      gap: "8px",
+                      color: "#ffffff",
                     }}
                   >
-                    <ShieldAlert size={24} color="#38bdf8" />
-                    <span>TRUNG TÂM BẢO MẬT &amp; NHẬT KÝ KIỂM TOÁN</span>
+                    <ShieldAlert size={20} color="#38bdf8" />
+                    <span>Bảo Mật &amp; Kiểm Toán</span>
                   </h1>
-                  <p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>
-                    Hệ thống phòng thủ đa tầng: Mã hóa mật khẩu Bcrypt, Phân quyền JWT, Khóa Brute-Force, Lọc XSS &amp; Truy vết thời gian thực
-                  </p>
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -3775,11 +4326,13 @@ export default function Admin() {
                   </div>
                 )}
               </div>
+                </div>
+              )}
             </div>
           )}
 
           {/* =============================================================== */}
-          {/* TAB 8: QUẢN LÝ VIDEO THI CÔNG & YOUTUBE SHORTS                   */}
+          {/* TAB 5: QUẢN LÝ VIDEO THI CÔNG & YOUTUBE SHORTS                   */}
           {/* =============================================================== */}
           {activeTab === "videos" && (
             <div>
@@ -3799,39 +4352,36 @@ export default function Admin() {
                     style={{
                       fontSize: "22px",
                       fontWeight: 800,
-                      margin: "0 0 6px",
+                      margin: 0,
                       display: "flex",
                       alignItems: "center",
-                      gap: "10px",
+                      gap: "8px",
+                      color: "#ffffff",
                     }}
                   >
-                    <VideoIcon size={24} color="#ef4444" />
-                    <span>QUẢN LÝ VIDEO THI CÔNG &amp; YOUTUBE SHORTS</span>
+                    <VideoIcon size={20} color="#ef4444" />
+                    <span>Video Dự Án &amp; Shorts ({(videos || []).length})</span>
                   </h1>
-                  <p style={{ fontSize: "13px", color: "#94a3b8", margin: 0 }}>
-                    Hỗ trợ quản lý video dự án thi công và video ngắn (Shorts). Dán link YouTube để tự động lấy ID và ảnh thu nhỏ.
-                  </p>
                 </div>
 
                 <button
                   onClick={openNewVideoModal}
                   style={{
-                    background: "linear-gradient(135deg, #ef4444, #dc2626)",
+                    background: "#dc2626",
                     color: "#ffffff",
                     border: "none",
-                    borderRadius: "8px",
-                    padding: "10px 18px",
+                    borderRadius: "6px",
+                    padding: "8px 16px",
                     fontWeight: 700,
-                    fontSize: "13.5px",
+                    fontSize: "13px",
                     cursor: "pointer",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px",
-                    boxShadow: "0 4px 14px rgba(239, 68, 68, 0.4)",
+                    gap: "6px",
                   }}
                 >
-                  <Plus size={16} />
-                  <span>Thêm Video / Shorts Mới</span>
+                  <Plus size={15} />
+                  <span>Thêm Video Mới</span>
                 </button>
               </div>
 
@@ -4602,10 +5152,35 @@ export default function Admin() {
                 />
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.75fr", gap: "14px" }}>
                 <div>
                   <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
-                    Giá Bán Sỉ Thực Tế (VNĐ) <span style={{ color: "#ef4444" }}>*</span>
+                    Giá Gốc Niêm Yết (VNĐ)
+                  </label>
+                  <input
+                    type="number"
+                    value={productForm.originalPrice}
+                    onChange={(e) => {
+                      const nextOrig = Number(e.target.value || 0);
+                      const disc = Number(productForm.discount || 0);
+                      const nextPrice = disc > 0 ? Math.round(nextOrig * (1 - disc / 100)) : nextOrig;
+                      setProductForm({ ...productForm, originalPrice: e.target.value, price: nextPrice });
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid rgba(255,255,255,0.15)",
+                      background: "rgba(2, 14, 42, 0.9)",
+                      color: "#94a3b8",
+                      fontSize: "14px",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                    Giá Bán Thực Tế (VNĐ) <span style={{ color: "#ef4444" }}>*</span>
                   </label>
                   <input
                     type="number"
@@ -4627,20 +5202,33 @@ export default function Admin() {
 
                 <div>
                   <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
-                    Giá Gốc Niêm Yết (VNĐ)
+                    Khuyến Mãi (%)
                   </label>
                   <input
                     type="number"
-                    value={productForm.originalPrice}
-                    onChange={(e) => setProductForm({ ...productForm, originalPrice: e.target.value })}
+                    min="0"
+                    max="99"
+                    value={productForm.discount ?? 0}
+                    onChange={(e) => {
+                      const nextDisc = Math.max(0, Math.min(99, Number(e.target.value || 0)));
+                      const baseOrig = Number(productForm.originalPrice || productForm.price || 0);
+                      const nextPrice = nextDisc === 0 ? baseOrig : Math.round(baseOrig * (1 - nextDisc / 100));
+                      setProductForm({
+                        ...productForm,
+                        discount: nextDisc,
+                        originalPrice: baseOrig,
+                        price: nextPrice,
+                      });
+                    }}
                     style={{
                       width: "100%",
                       padding: "9px 12px",
                       borderRadius: "6px",
-                      border: "1px solid rgba(255,255,255,0.15)",
+                      border: "1px solid rgba(248, 113, 113, 0.35)",
                       background: "rgba(2, 14, 42, 0.9)",
-                      color: "#94a3b8",
-                      fontSize: "14px",
+                      color: "#f87171",
+                      fontWeight: 800,
+                      fontSize: "15px",
                     }}
                   />
                 </div>
@@ -4697,6 +5285,55 @@ export default function Admin() {
                         {c.name}
                       </option>
                     ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
+                <div>
+                  <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                    Độ Ưu Tiên Slide Sec 3 (Số nhỏ hơn xếp trước)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={productForm.priority ?? 10}
+                    onChange={(e) => setProductForm({ ...productForm, priority: Number(e.target.value) })}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid rgba(255,255,255,0.15)",
+                      background: "rgba(2, 14, 42, 0.9)",
+                      color: "#38bdf8",
+                      fontWeight: 700,
+                      fontSize: "14px",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: "12.5px", fontWeight: 700, marginBottom: "6px", color: "#cbd5e1" }}>
+                    Nhãn Hiển Thị Trên Slide
+                  </label>
+                  <select
+                    value={productForm.promoTag ?? ""}
+                    onChange={(e) => setProductForm({ ...productForm, promoTag: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "9px 12px",
+                      borderRadius: "6px",
+                      border: "1px solid rgba(255,255,255,0.15)",
+                      background: "#020e2a",
+                      color: "#fbbf24",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                    }}
+                  >
+                    <option value="">Không gắn nhãn</option>
+                    <option value="Bán Chạy">Bán Chạy</option>
+                    <option value="Đang Cần Bán">Đang Cần Bán</option>
+                    <option value="Ưu Tiên">Ưu Tiên</option>
                   </select>
                 </div>
               </div>
