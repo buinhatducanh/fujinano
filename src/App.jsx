@@ -56,18 +56,18 @@ function AppContent() {
       <style>{`
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         html { scroll-behavior: smooth; font-size: 16px; }
-        body { background-color: #0e3878; color: #ffffff; }
+        body { background-color: #154c99; color: #ffffff; }
         a { text-decoration: none; color: inherit; }
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0a2857; }
-        ::-webkit-scrollbar-thumb { background: #1d5bbf; border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: #103b7a; }
+        ::-webkit-scrollbar-thumb { background: #2a72dc; border-radius: 3px; }
         input, select, button { font-family: inherit; }
 
         .global-bg {
           position: fixed;
           inset: 0;
           z-index: -10;
-          background: radial-gradient(circle at 50% 0%, #1758b5 0%, #103d82 48%, #0b2a5c 100%);
+          background: radial-gradient(circle at 50% 0%, #2272db 0%, #1856ad 48%, #113f82 100%);
           pointer-events: none;
         }
         .hex-pattern {
