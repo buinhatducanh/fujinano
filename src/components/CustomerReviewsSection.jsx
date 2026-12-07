@@ -68,7 +68,7 @@ export default function CustomerReviewsSection() {
       style={{
         width: "100%",
         padding: "52px clamp(16px, 4vw, 64px)",
-        background: "rgba(12, 46, 100, 0.55)",
+        background: "rgba(34, 108, 214, 0.45)",
         borderTop: "1px solid rgba(147, 197, 253, 0.14)",
       }}
     >
@@ -105,7 +105,7 @@ export default function CustomerReviewsSection() {
         </div>
 
         {/* Tổng quan rating */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(8, 22, 54, 0.85)", padding: "8px 16px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.12)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", background: "rgba(22, 74, 160, 0.75)", padding: "8px 16px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.16)" }}>
           <div style={{ display: "flex", color: "#f59e0b" }}>
             {[...Array(5)].map((_, i) => (
               <Star key={i} size={14} fill="#f59e0b" color="#f59e0b" />
@@ -128,7 +128,7 @@ export default function CustomerReviewsSection() {
           <div
             key={r.id}
             style={{
-              background: "rgba(8, 22, 54, 0.88)",
+              background: "rgba(22, 74, 160, 0.78)",
               border: "1px solid rgba(255, 255, 255, 0.12)",
               borderRadius: "12px",
               padding: "20px",

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
   Search,
@@ -147,25 +147,60 @@ export default function Home({ onOpenOrderModal }) {
   const [slideTagFilter, setSlideTagFilter] = useState("all");
   const [videoTypeFilter, setVideoTypeFilter] = useState("all");
   const [playingVideoId, setPlayingVideoId] = useState(null);
+  const [sliderScrollState, setSliderScrollState] = useState({ canLeft: false, canRight: true });
   const sliderRef = useRef(null);
 
   const featuredVideos = (videos || [])
     .filter((v) => videoTypeFilter === "all" || v.type === videoTypeFilter)
     .slice(0, 3);
 
+  const updateSliderScrollState = useCallback(() => {
+    const el = sliderRef.current;
+    if (!el) return;
+    const canLeft = el.scrollLeft > 4;
+    const canRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setSliderScrollState((prev) =>
+      prev.canLeft === canLeft && prev.canRight === canRight ? prev : { canLeft, canRight }
+    );
+  }, []);
+
   const scrollSlider = (dir) => {
-    if (!sliderRef.current) return;
-    sliderRef.current.scrollBy({ left: dir * 340, behavior: "smooth" });
+    const el = sliderRef.current;
+    if (!el) return;
+    const step = Math.max(300, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * step, behavior: "smooth" });
   };
 
   // Sản phẩm sắp xếp theo độ ưu tiên Admin cấu hình (số nhỏ hơn đứng trước)
-  const prioritizedProducts = [...products]
-    .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99))
-    .filter((p) => {
-      if (slideTagFilter === "all") return true;
-      const tag = p.promoTag || (p.flashSale ? "Bán Chạy" : "");
-      return tag === slideTagFilter;
-    });
+  const sortedPriorityProducts = [...products].sort(
+    (a, b) => (a.priority ?? 99) - (b.priority ?? 99)
+  );
+  const slideTagCounts = {
+    all: sortedPriorityProducts.length,
+    "Bán Chạy": sortedPriorityProducts.filter(
+      (p) => (p.promoTag || (p.flashSale ? "Bán Chạy" : "")) === "Bán Chạy"
+    ).length,
+    "Đang Cần Bán": sortedPriorityProducts.filter(
+      (p) => (p.promoTag || (p.flashSale ? "Bán Chạy" : "")) === "Đang Cần Bán"
+    ).length,
+  };
+  const prioritizedProducts = sortedPriorityProducts.filter((p) => {
+    if (slideTagFilter === "all") return true;
+    const tag = p.promoTag || (p.flashSale ? "Bán Chạy" : "");
+    return tag === slideTagFilter;
+  });
+
+  useEffect(() => {
+    if (sliderRef.current) {
+      sliderRef.current.scrollTo({ left: 0, behavior: "auto" });
+    }
+    const raf = requestAnimationFrame(updateSliderScrollState);
+    window.addEventListener("resize", updateSliderScrollState);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", updateSliderScrollState);
+    };
+  }, [slideTagFilter, prioritizedProducts.length, updateSliderScrollState]);
 
   const panelImage = siteSettings?.heroPanelImage || "/images/slider/epoxy_floor.png";
   const panelMobileImage = siteSettings?.heroPanelMobileImage || panelImage;
@@ -269,7 +304,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `52px ${sectionPad}`,
-          background: "rgba(12, 46, 100, 0.72)",
+          background: "rgba(34, 108, 214, 0.5)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.16)",
         }}
       >
@@ -354,7 +389,7 @@ export default function Home({ onOpenOrderModal }) {
               <div
                 key={feat.code}
                 style={{
-                  background: "rgba(11, 41, 89, 0.94)",
+                  background: "rgba(24, 82, 174, 0.84)",
                   padding: "26px 26px 24px",
                   display: "flex",
                   flexDirection: "column",
@@ -417,7 +452,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `52px ${sectionPad}`,
-          background: "rgba(13, 50, 108, 0.72)",
+          background: "rgba(34, 108, 214, 0.48)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.16)",
         }}
       >
@@ -472,7 +507,7 @@ export default function Home({ onOpenOrderModal }) {
                     fontWeight: active ? 700 : 500,
                     cursor: "pointer",
                     border: active ? "1px solid #f59e0b" : "1px solid rgba(255,255,255,0.14)",
-                    background: active ? "rgba(245, 158, 11, 0.18)" : "rgba(8, 22, 54, 0.8)",
+                    background: active ? "rgba(245, 158, 11, 0.22)" : "rgba(22, 74, 160, 0.72)",
                     color: active ? "#fbbf24" : "#cbd5e1",
                   }}
                 >
@@ -492,7 +527,7 @@ export default function Home({ onOpenOrderModal }) {
                   height: "36px",
                   borderRadius: "8px",
                   border: "1px solid rgba(255,255,255,0.15)",
-                  background: "rgba(8, 22, 54, 0.9)",
+                  background: "rgba(22, 74, 160, 0.78)",
                   color: "#ffffff",
                   display: "flex",
                   alignItems: "center",
@@ -511,7 +546,7 @@ export default function Home({ onOpenOrderModal }) {
                   height: "36px",
                   borderRadius: "8px",
                   border: "1px solid rgba(255,255,255,0.15)",
-                  background: "rgba(8, 22, 54, 0.9)",
+                  background: "rgba(22, 74, 160, 0.78)",
                   color: "#ffffff",
                   display: "flex",
                   alignItems: "center",
@@ -546,7 +581,7 @@ export default function Home({ onOpenOrderModal }) {
                 style={{
                   flex: "0 0 clamp(265px, 23vw, 320px)",
                   scrollSnapAlign: "start",
-                  background: "rgba(8, 22, 54, 0.88)",
+                  background: "rgba(22, 74, 160, 0.76)",
                   border: "1px solid rgba(255, 255, 255, 0.12)",
                   borderRadius: "10px",
                   overflow: "hidden",
@@ -742,7 +777,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `52px ${sectionPad}`,
-          background: "linear-gradient(180deg, rgba(11, 42, 92, 0.85) 0%, rgba(15, 56, 120, 0.82) 100%)",
+          background: "linear-gradient(180deg, rgba(30, 96, 196, 0.56) 0%, rgba(37, 110, 212, 0.5) 100%)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.16)",
         }}
       >
@@ -842,7 +877,7 @@ export default function Home({ onOpenOrderModal }) {
                     fontWeight: active ? 700 : 500,
                     cursor: "pointer",
                     border: active ? "1px solid #38bdf8" : "1px solid rgba(255,255,255,0.14)",
-                    background: active ? "rgba(56, 189, 248, 0.16)" : "rgba(8, 22, 54, 0.8)",
+                    background: active ? "rgba(56, 189, 248, 0.22)" : "rgba(22, 74, 160, 0.72)",
                     color: active ? "#38bdf8" : "#cbd5e1",
                   }}
                 >
@@ -882,7 +917,7 @@ export default function Home({ onOpenOrderModal }) {
                 key={vid.id}
                 className="video-sec4-card"
                 style={{
-                  background: "rgba(8, 22, 54, 0.88)",
+                  background: "rgba(22, 74, 160, 0.76)",
                   border: "1px solid rgba(255, 255, 255, 0.12)",
                   borderRadius: "12px",
                   overflow: "hidden",
@@ -1072,7 +1107,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `52px ${sectionPad}`,
-          background: "rgba(13, 50, 108, 0.68)",
+          background: "rgba(34, 108, 214, 0.46)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.16)",
         }}
       >
@@ -1136,7 +1171,7 @@ export default function Home({ onOpenOrderModal }) {
               key={p.slug}
               to={`/du-an/${p.slug}`}
               style={{
-                background: "rgba(8, 22, 54, 0.88)",
+                background: "rgba(22, 74, 160, 0.76)",
                 border: "1px solid rgba(255, 255, 255, 0.12)",
                 borderRadius: "10px",
                 overflow: "hidden",
@@ -1247,7 +1282,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `28px ${sectionPad}`,
-          background: "linear-gradient(135deg, rgba(16, 61, 130, 0.85) 0%, rgba(11, 43, 94, 0.9) 100%)",
+          background: "linear-gradient(135deg, rgba(38, 118, 228, 0.72) 0%, rgba(28, 92, 188, 0.78) 100%)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.16)",
         }}
       >
@@ -1391,7 +1426,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `48px ${sectionPad}`,
-          background: "rgba(11, 43, 94, 0.55)",
+          background: "rgba(34, 108, 214, 0.4)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.12)",
         }}
       >
@@ -1442,7 +1477,7 @@ export default function Home({ onOpenOrderModal }) {
                 if (queryParam) setSearchParams({});
               }}
               style={{
-                background: activeCategory === "all" && !queryParam ? "#dc2626" : "rgba(8, 22, 54, 0.85)",
+                background: activeCategory === "all" && !queryParam ? "#dc2626" : "rgba(22, 74, 160, 0.72)",
                 color: "#ffffff",
                 border:
                   activeCategory === "all" && !queryParam
@@ -1470,7 +1505,7 @@ export default function Home({ onOpenOrderModal }) {
                     if (queryParam) setSearchParams({});
                   }}
                   style={{
-                    background: isSelected ? "#dc2626" : "rgba(8, 22, 54, 0.85)",
+                    background: isSelected ? "#dc2626" : "rgba(22, 74, 160, 0.72)",
                     color: isSelected ? "#ffffff" : "#cbd5e1",
                     border: isSelected ? "1px solid #dc2626" : "1px solid rgba(255, 255, 255, 0.14)",
                     borderRadius: "6px",
@@ -1496,7 +1531,7 @@ export default function Home({ onOpenOrderModal }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              background: "rgba(8, 22, 54, 0.85)",
+              background: "rgba(22, 74, 160, 0.72)",
               border: "1px solid rgba(59, 130, 246, 0.3)",
               borderRadius: "8px",
               padding: "10px 16px",
@@ -1531,7 +1566,7 @@ export default function Home({ onOpenOrderModal }) {
         {filteredProducts.length === 0 ? (
           <div
             style={{
-              background: "rgba(8, 22, 54, 0.88)",
+              background: "rgba(22, 74, 160, 0.76)",
               borderRadius: "10px",
               padding: "54px 20px",
               textAlign: "center",
@@ -1582,7 +1617,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `42px ${sectionPad}`,
-          background: "rgba(14, 53, 114, 0.7)",
+          background: "rgba(34, 108, 214, 0.48)",
           borderBottom: "1px solid rgba(147, 197, 253, 0.12)",
         }}
       >
@@ -1665,7 +1700,7 @@ export default function Home({ onOpenOrderModal }) {
         style={{
           width: "100%",
           padding: `36px ${sectionPad}`,
-          background: "rgba(11, 42, 92, 0.84)",
+          background: "rgba(28, 92, 188, 0.65)",
           borderTop: "1px solid rgba(147, 197, 253, 0.14)",
           display: "grid",
           gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
