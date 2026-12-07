@@ -8,7 +8,7 @@ export default function ProductCard({ product, onOpenOrder }) {
   return (
     <div
       style={{
-        background: "rgba(8, 22, 54, 0.85)",
+        background: "rgba(22, 74, 160, 0.72)",
         backdropFilter: "blur(12px)",
         WebkitBackdropFilter: "blur(12px)",
         borderRadius: "10px",
